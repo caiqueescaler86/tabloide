@@ -1,0 +1,8 @@
+{
+  "campaign": {
+    "name": "Campanha demonstrativa",
+    "validity": {"start": "2027-01-01", "end": "2027-01-07"},
+    "visual_status": "exemplo sintético; arte não fornecida"
+  },
+  "products": {}
+}

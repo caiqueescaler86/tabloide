@@ -1,0 +1,21 @@
+# Dados e artes comerciais ficam fora do repositório público
+/private/
+/inputs/
+/assets/
+/referencias/
+/output/
+/dist/
+*.ods
+*.xlsx
+*.pdf
+*.webp
+*.png
+*.jpg
+*.jpeg
+*.ttf
+!examples/demo.csv
+campanha.local.json
+.env
+.env.*
+__pycache__/
+.venv/
