@@ -23,6 +23,10 @@
 | R16 | Correções e auditoria | Registrar motivo, versão anterior, diferenças e providência; nova aprovação obrigatória; não apagar trilha. |
 | R17 | Divulgação e histórico | Registrar separadamente liberação e confirmação de divulgação; pesquisa por produto e loja distingue versões corrigidas. |
 
+| R18 | Retorno e limpeza da busca | Consultar histórico de um produto e voltar ao mesmo item, preservando filtro e edições; X limpa pesquisas. |
+| R19 | Confirmação direta | Um responsável autorizado confirma e libera sem encaminhamento a outra pessoa; aprovação e liberação auditadas atomicamente, sem dispensar validações. |
+| R20 | Instruções da IA | Campo editável para tema e estilo na arte e pedido de busca de foto real após falha convencional; instruções preservadas na versão. |
+
 Detalhes e decisões de 29/12/2026: [Gestão de promoções, aprovação e busca web](APPROVAL_AND_SEARCH.md).
 
 ## Pendente

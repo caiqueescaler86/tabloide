@@ -7,8 +7,15 @@ Decisões de escopo de 29/12/2026. Mantém o padrão fixo de 15 produtos (3 linh
 - Campanha: loja, validade e planilha.
 - Produtos: nome, EAN opcional, preços de/por, foto e confirmação na própria tela. Detalhes de origem/direitos disponíveis sem poluir a lista.
 - Arte: escolha de tema e referência, geração e revisão do tema; não expor modelo, tokens, JSON ou parâmetros de integração ao operador.
-- Aprovação: enviar a campanha inteira, consultar preço por produto, registrar aprovador identificado, data/hora, loja e versão. Papel de gerente para aprovação é uma proposta a confirmar. A pessoa que opera e a pessoa que aprova podem ser diferentes; política de segregação ainda a definir.
+- Conferência final: confirmar diretamente os 15 preços, validade e arte, sem envio para outra pessoa nesta fase. O usuário responsável identificado confirma e libera a mesma versão; os dois eventos são registrados separadamente em uma única transação. Segregação de papéis poderá ser configurada futuramente, se necessária.
 - Liberação: somente uma versão aprovada. Registrar liberação e, separadamente, confirmação de divulgação. Exportação por versão, nunca a partir de rascunho.
+
+## Ajustes de interface e prompts
+
+- Histórico acessado por produto oferece retorno ao mesmo item, mantendo edição, filtro e posição na lista. A busca de produtos e histórico inclui um X para limpar e atualiza resultados durante a digitação.
+- Arte do tabloide recebe instruções editáveis para IA (estilo, cores, acabamento, ocasião); o prompt completo combina tema e instruções com salvaguardas do layout fixo, sem delegar preços, fotos, logotipo ou conteúdo comercial à IA.
+- Após falha da busca convencional, o operador pode informar a falha e personalizar/copiar um pedido de busca por uma fotografia real da variante, peso/unidade e EAN, se fornecido. Nenhuma geração artificial implícita.
+- Os textos e a indicação de falha pertencem à versão da campanha. Mudança nas instruções da arte invalida a conferência da arte. A integração automática de IA segue pendente; copiar instruções não executa modelo nem consome tokens.
 
 ## Controles de banco
 
@@ -36,6 +43,6 @@ Links para verificar provedores e licenças:
 
 - Operador edita na lista e recebe ações em linguagem comercial; sem apresentação de cache, API, token, JSON, modelo ou detalhes técnicos nas telas de rotina.
 - Preço incorreto antes ou depois de divulgação percorre o fluxo de correção; versão anterior e autor/aprovador permanecem acessíveis.
-- Gerente pode devolver e aprovar; operador não pode aprovar. Registro simultâneo em duas lojas não mistura preços ou históricos.
+- Um responsável autorizado pode concluir o fluxo sozinho, sem troca de perfil. A confirmação e liberação são registradas atomicamente e não permitem rascunhos incompletos. Registro simultâneo em duas lojas não mistura preços ou históricos.
 - Busca da web tem prioridade antes de qualquer IA de pesquisa de produto, e nenhuma imagem candidata/IA é aprovada automaticamente.
-- MVP local de teste agora inclui um protótipo privado com SQLite, contas demonstrativas, fluxo de aprovação e ocorrência; sete testes do domínio passaram localmente. Busca web manual por item apenas, sem integração automatizada, novo tema, importação nova, exportação comercial ou implantação multiusuário real. Identidade de teste não é identidade comercial.
+- MVP local de teste inclui protótipo privado com SQLite, conta demonstrativa, confirmação direta e ocorrência; testes locais cobrem rastreabilidade, versões, correções e concorrência. Busca web manual por item apenas, sem integração automatizada, novo tema, importação nova, exportação comercial ou implantação multiusuário real. Identidade de teste não é identidade comercial.
