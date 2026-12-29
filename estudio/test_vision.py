@@ -21,7 +21,7 @@ def photo(i):
 def response(photos):
     return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":json.dumps({"photos":photos})}]}}]}
 def row(i,q,identity="compatible"):
-    return {"id":i,"quality":q,"identity":identity,"reason":"Foto de teste "+str(i)}
+    return {"id":i,"quality":q,"identity":identity,"blocked":False,"scores":{k:q for k in vision.WEIGHTS},"reason":"Foto de teste "+str(i)}
 class VisionTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
@@ -129,6 +129,21 @@ class VisionTests(unittest.TestCase):
                 self.assertFalse(call("/api/vision-config",{"disable":True})["key_saved"])
         finally:
             httpd.shutdown();httpd.server_close();thread.join(timeout=2)
+    def test_policy_weights_threshold_prompt_and_eliminators(self):
+        self.enable()
+        policy={"minimum":85,"weights":{"commercial":100,"background":0,"sharpness":0,"framing":0,"lighting":0},
+                "instructions":"Apenas pimentão amarelo, fundo homogêneo.","prompt_id":"horti-v1","prompt_name":"Hortifruti v1","revision":2}
+        blocked=row(1,100);blocked["blocked"]=True
+        scored=row(2,10);scored["scores"]["commercial"]=89
+        scored["quality"]=10  # Ignore any model-supplied aggregate score.
+        too_low=row(3,84)
+        with patch.object(vision,"request_model",return_value=response([blocked,scored,too_low])) as send:
+            result=vision.assess("Pimentão amarelo kg","",[photo(1),photo(2),photo(3)],policy)
+            self.assertEqual(result["index"],1);self.assertEqual(result["quality"],89)
+            self.assertIn(policy["instructions"],send.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertRaises(vision.VisionError,vision.quality_policy,{"minimum":85,"weights":{"commercial":80}})
+        bad=row(1,95);bad["scores"]["background"]=101
+        self.assertRaises(vision.VisionError,vision.parse_response,response([bad]),1)
     def test_best_compatible_not_prettiest_wrong(self):
         self.enable()
         with patch.object(vision,"request_model",return_value=response([row(1,99,"mismatch"),row(2,78),row(3,94)])) as send:

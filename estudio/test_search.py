@@ -14,6 +14,8 @@ class SearchTests(unittest.TestCase):
         self.assertFalse(server.matches('Café Brasileiro 500 g','Cafe Brasileiro 500 g', '7890000000000','123'))
         self.assertTrue(server.matches('Alcatra com maminha kg','Alcatra bovina com maminha kg'))
         self.assertFalse(server.matches('Maçã Pink Lady kg','Maçã Gala kg'))
+        self.assertFalse(server.matches('Pimentão amarelo kg','Pimentão amarelo vermelho e verde kg'))
+        self.assertTrue(server.matches('Pimentão amarelo kg','Pimentão amarelo kg'))
     def test_ean(self):
         self.assertTrue(server.valid_ean('7891000100103'))
         self.assertFalse(server.valid_ean('7891000100104'))

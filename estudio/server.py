@@ -12,13 +12,14 @@ import urllib.request as req
 import webbrowser
 import acervo
 import vision
+import photo_store
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 ROOT = Path(__file__).resolve().parent
-UA = "IkedaEstudioPrototype/15 (local manual product review)"
+UA = "IkedaEstudioPrototype/16 (local manual product review)"
 STORES = [("Super Muffato", "www.supermuffato.com.br"), ("Coop", "www.coopsupermercado.com.br")]
 COMMONS = "commons.wikimedia.org"
 IMAGE_HOSTS = ("vtexassets.com", "vteximg.com.br", "wikimedia.org")
@@ -103,6 +104,10 @@ def matches(name, title, ean='', sku_ean=''):
     if ean and ean != str(sku_ean):
         return False
     wanted, actual = terms(name), terms(title)
+    if "pimentao" in wanted:
+        colors={"amarelo","amarela","verde","vermelho","vermelha","laranja","roxo","roxa"}
+        expected=wanted&colors
+        if expected and (actual&colors)-expected: return False
     if not wanted or not wanted.issubset(actual):
         return False
     q, aq = quantities(name), quantities(title)
@@ -217,7 +222,8 @@ def candidate_result(candidate, attempts, visual_status, reason="", **extra):
             "provider":candidate["provider"],"license":candidate["license"],"attempts":attempts,
             "vision_status":visual_status,"vision_reason":reason,**extra}
 
-def search(name, ean):
+def search(name, ean, policy=None):
+    policy=vision.quality_policy(policy)
     attempts=[]
     visual=vision.status()
     use_ai=visual["ready"]
@@ -257,11 +263,11 @@ def search(name, ean):
             attempts.append({'source':label,'status':'fonte indisponível'})
     if shortlist:
         try:
-            assessment=vision.assess(name,ean,shortlist)
+            assessment=vision.assess(name,ean,shortlist,policy)
             audit=[{**row,"source":shortlist[row["id"]-1]["provider"],
                     "title":shortlist[row["id"]-1]["title"]} for row in assessment["ranked"]]
             meta={"vision_count":assessment["evaluated"],"vision_model":assessment["model"],
-                  "vision_score":assessment["quality"],"vision_audit":audit}
+                  "vision_score":assessment["quality"],"vision_audit":audit,"vision_policy":policy}
             if assessment["index"] is None:
                 return {"status":"vision_rejected","attempts":attempts,"vision_status":"rejected",
                         "vision_reason":assessment["reason"],**meta}
@@ -301,17 +307,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,PAGE,'text/html; charset=utf-8') if PAGE is not None else self.reply(503,{'error':'Acervo ainda não configurado'})
         if self.path == '/api/search-ready': return self.reply(200,{'ok':True})
         if self.path == '/api/vision-status': return self.reply(200,vision.status())
+        if self.path.startswith('/api/photo-asset/'):
+            try:
+                data,mime=photo_store.read_asset(self.path.removeprefix('/api/photo-asset/'))
+                return self.reply(200,data,mime)
+            except (photo_store.PhotoError,OSError):
+                return self.reply(404,{'error':'Foto não encontrada no acervo local'})
         return self.reply(404,{'error':'Não encontrado'})
     def do_POST(self):
         if (not self.permitted() or self.headers.get('Origin') != ORIGIN
                 or self.headers.get('X-Ikeda-Search') != 'v12'):
             return self.reply(403,{'error':'Acesso somente pelo Estúdio local'})
-        if self.path not in ('/api/search-photo','/api/vision-config','/api/vision-test'): return self.reply(404,{'error':'Não encontrado'})
+        if self.path not in ('/api/search-photo','/api/vision-config','/api/vision-test','/api/photo-archive'): return self.reply(404,{'error':'Não encontrado'})
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=4096 or self.headers.get_content_type()!='application/json': raise ValueError()
+            limit=photo_store.MAX_REQUEST if self.path=='/api/photo-archive' else 16_384 if self.path=='/api/search-photo' else 4096
+            if not 0<size<=limit or self.headers.get_content_type()!='application/json': raise ValueError()
             data=json.loads(self.rfile.read(size))
             if not isinstance(data,dict): raise ValueError()
+            if self.path=='/api/photo-archive':
+                try: return self.reply(200,photo_store.archive(data.get('original'),data.get('treated')))
+                except (photo_store.PhotoError,OSError): return self.reply(400,{'error':'Não foi possível guardar as versões da foto localmente.'})
             if self.path in ('/api/vision-config','/api/vision-test'):
                 if not LOCK.acquire(blocking=False):
                     return self.reply(429,{'error':'Aguarde a busca atual antes de configurar a IA.'})
@@ -324,13 +340,15 @@ class Handler(BaseHTTPRequestHandler):
                 finally: LOCK.release()
             name=data.get('name','')
             ean=data.get('ean','')
+            try: policy=vision.quality_policy(data.get('quality'))
+            except vision.VisionError: return self.reply(400,{'error':'Padrão visual inválido'})
             if not isinstance(name,str) or not 2<=len(name.strip())<=250 or not isinstance(ean,str) or not valid_ean(ean): raise ValueError()
         except (ValueError, TypeError, AttributeError):
             return self.reply(400,{'error':'Descrição ou EAN inválido'})
         if not LOCK.acquire(blocking=False):
             return self.reply(429,{'error':'Outra busca em andamento. Tente novamente.'})
         try:
-            result=search(name.strip(),ean)
+            result=search(name.strip(),ean,policy)
             self.reply(200,result)
         except Exception:
             self.reply(502,{'error':'Busca temporariamente indisponível'})
