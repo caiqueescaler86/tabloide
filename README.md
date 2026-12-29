@@ -2,9 +2,9 @@
 
 MVP local e simples para criar encartes comerciais usando direção artística por IA e composição determinística. Não é SaaS.
 
-## Versão atual — Estúdio v12 (Windows)
+## Versão atual — Estúdio v13 (Windows)
 
-O código atualizado agora está em `estudio/`. O protótipo local importa ODS/CSV, reaproveita fotos, tenta busca web gratuita, gera prévias de arte e simula o histórico de promoções.
+O código atualizado agora está em `estudio/`. O protótipo local importa ODS/CSV, reaproveita fotos, tenta busca web gratuita, compara candidatas opcionalmente com IA de visão e gera prévias de arte e simula o histórico de promoções.
 
 ```powershell
 cd $HOME
@@ -15,9 +15,11 @@ cd tabloide
 
 Na primeira execução, o Estúdio usa o ZIP privado `Ikeda_Estudio_Mockup_v12.zip` já baixado do chat (procura na pasta Downloads ou permite selecionar o arquivo). O acervo comercial fica em `estudio/private/`, ignorado pelo Git. O projeto abre no endereço local `http://127.0.0.1:8765/`.
 
-Após as próximas alterações, feche o Estúdio e execute `Atualizar.cmd` (ou `git pull --ff-only` e `Iniciar.cmd`). As campanhas salvas no mesmo perfil do navegador e endereço local permanecem no armazenamento do navegador; não há banco compartilhado de produção nesta versão. A busca real nos catálogos ainda precisa ser medida no ambiente do operador.
+Após as próximas alterações, feche o Estúdio e execute `Atualizar.cmd` (ou `git pull --ff-only` e `Iniciar.cmd`). As campanhas salvas no mesmo perfil do navegador e endereço local permanecem no armazenamento do navegador; não há banco compartilhado de produção nesta versão. A busca real nos catálogos e as chamadas ao modelo ainda precisam ser medidas no ambiente do operador.
 
-[Instalação e operação detalhadas](estudio/README.md) · [Busca de imagens v12](docs/WEB_IMAGE_SEARCH_V12.md)
+Na tela Produtos, use Configurar IA para inserir uma chave Gemini 3.1 Flash-Lite de projeto Free Tier sem faturamento. Seleção de até três fotos públicas por produto, uma chamada e limite local de 20 tentativas/24h. O acervo v12 permanece válido. Nenhuma chamada é feita sem a configuração da chave.
+
+[Instalação e operação detalhadas](estudio/README.md) · [Busca de imagens v12](docs/WEB_IMAGE_SEARCH_V12.md) · [Seleção visual v13](docs/IMAGE_VISION_V13.md)
 
 ## Requisitos do mockup (atualizados em 29/12/2026)
 
@@ -67,4 +69,4 @@ A opção SVG foi renderizada e examinada no piloto real; o HTML foi gerado e va
 - [Auditoria de referências open source](docs/OPEN_SOURCE_REVIEW.md)
 - [Contrato do protótipo](docs/PROTOTYPE.md)
 
-Sem serviços pagos ou GitHub Actions. A busca web gratuita está em teste no v12; a integração de IA ainda depende de validação e aprovação de custo.
+Sem serviços pagos ou GitHub Actions. A busca web e a seleção visual Gemini Free Tier estão em teste no v13; nenhuma API paga foi contratada. A geração de arte por IA continua pendente de integração real.

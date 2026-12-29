@@ -1,5 +1,6 @@
 """Local mockup, free public catalog lookups. No AI or paid API."""
 import base64
+import hashlib
 import json
 import re
 import threading
@@ -10,6 +11,7 @@ import urllib.parse as u
 import urllib.request as req
 import webbrowser
 import acervo
+import vision
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -136,7 +138,7 @@ def retailers(name, ean, label, host):
                     found.append({'title':str(product.get('productName') or sku.get('name'))[:240],
                                   'source':link,'image_url':image,'provider':label,
                                   'license':'Uso comercial a confirmar com o fornecedor', 'host':host})
-                    break
+                    # More than one catalog image can be assessed, within shortlist limits.
     return found
 
 # Only clearly recognizable unbranded fresh produce. Never use generic Commons photos
@@ -188,8 +190,19 @@ def image_data(candidate):
         raise Unavailable("A fonte não retornou foto JPG, PNG ou WebP")
     return 'data:' + mime + ';base64,' + base64.b64encode(data).decode('ascii')
 
+def candidate_result(candidate, attempts, visual_status, reason="", **extra):
+    return {"status":"found","image":candidate["image"],"source":candidate["source"],
+            "image_url":candidate["image_url"],"title":candidate["title"],
+            "provider":candidate["provider"],"license":candidate["license"],"attempts":attempts,
+            "vision_status":visual_status,"vision_reason":reason,**extra}
+
 def search(name, ean):
     attempts=[]
+    visual=vision.status()
+    use_ai=visual["ready"]
+    shortlist=[]
+    seen_urls=set()
+    seen_bytes=set()
     sources=[(label, lambda label=label,host=host:retailers(name,ean,label,host)) for label,host in STORES]
     if not ean and ' '.join(norm(name).split()) in PRODUCE:
         sources.append(('Wikimedia Commons',lambda:commons(name,ean)))
@@ -199,20 +212,47 @@ def search(name, ean):
             if not candidates:
                 attempts.append({'source':label,'status':'sem correspondência'})
                 continue
-            for candidate in candidates[:2]:
+            received=0
+            for candidate in candidates[:4 if use_ai else 2]:
+                if candidate["image_url"] in seen_urls: continue
+                seen_urls.add(candidate["image_url"])
                 try:
                     img=image_data(candidate)
-                    attempts.append({'source':label,'status':'candidata encontrada'})
-                    return {'status':'found', 'image':img, 'source':candidate['source'],
-                            'image_url':candidate['image_url'],'title':candidate['title'],
-                            'provider':candidate['provider'],'license':candidate['license'],'attempts':attempts}
+                    digest=hashlib.sha256(img.encode('ascii')).digest()
+                    if digest in seen_bytes: continue
+                    seen_bytes.add(digest)
+                    photo={**candidate,"image":img}
+                    if not use_ai:
+                        attempts.append({'source':label,'status':'candidata encontrada'})
+                        return candidate_result(photo,attempts,"unavailable" if visual["configured"] else "off",
+                                                visual["message"] if visual["configured"] else "")
+                    shortlist.append(photo);received+=1
+                    if received>=2 or len(shortlist)>=vision.MAX_IMAGES: break
                 except Unavailable:
                     pass
-            attempts.append({'source':label,'status':'foto indisponível'})
+            attempts.append({'source':label,'status':f'{received} candidata(s) encontrada(s)' if received else 'foto indisponível ou repetida'})
+            if len(shortlist)>=vision.MAX_IMAGES: break
         except (Unavailable, ValueError, TypeError, AttributeError, KeyError):
             attempts.append({'source':label,'status':'fonte indisponível'})
+    if shortlist:
+        try:
+            assessment=vision.assess(name,ean,shortlist)
+            audit=[{**row,"source":shortlist[row["id"]-1]["provider"],
+                    "title":shortlist[row["id"]-1]["title"]} for row in assessment["ranked"]]
+            meta={"vision_count":assessment["evaluated"],"vision_model":assessment["model"],
+                  "vision_score":assessment["quality"],"vision_audit":audit}
+            if assessment["index"] is None:
+                return {"status":"vision_rejected","attempts":attempts,"vision_status":"rejected",
+                        "vision_reason":assessment["reason"],**meta}
+            return candidate_result(shortlist[assessment["index"]],attempts,"selected",
+                                    assessment["reason"],**meta)
+        except (vision.VisionError, OSError):
+            # A usable source photo stays a candidate. Never report it as chosen by AI.
+            return candidate_result(shortlist[0],attempts,"unavailable","Análise visual indisponível; confira manualmente",
+                                    vision_count=0,vision_model=vision.MODEL)
     status='unavailable' if any(a['status']!='sem correspondência' for a in attempts) else 'not_found'
-    return {'status':status,'attempts':attempts}
+    return {'status':status,'attempts':attempts,'vision_status':'not_run'}
+
 
 def valid_ean(ean):
     if not ean: return True
@@ -239,16 +279,26 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ('/','/index.html'):
             return self.reply(200,PAGE,'text/html; charset=utf-8') if PAGE is not None else self.reply(503,{'error':'Acervo ainda não configurado'})
         if self.path == '/api/search-ready': return self.reply(200,{'ok':True})
+        if self.path == '/api/vision-status': return self.reply(200,vision.status())
         return self.reply(404,{'error':'Não encontrado'})
     def do_POST(self):
         if (not self.permitted() or self.headers.get('Origin') != ORIGIN
                 or self.headers.get('X-Ikeda-Search') != 'v12'):
             return self.reply(403,{'error':'Acesso somente pelo Estúdio local'})
-        if self.path != '/api/search-photo': return self.reply(404,{'error':'Não encontrado'})
+        if self.path not in ('/api/search-photo','/api/vision-config'): return self.reply(404,{'error':'Não encontrado'})
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=4096 or self.headers.get_content_type()!='application/json': raise ValueError()
             data=json.loads(self.rfile.read(size))
+            if not isinstance(data,dict): raise ValueError()
+            if self.path=='/api/vision-config':
+                if not LOCK.acquire(blocking=False):
+                    return self.reply(429,{'error':'Aguarde a busca atual antes de configurar a IA.'})
+                try:
+                    return self.reply(200,vision.configure(data.get('key',''),data.get('free_confirmed'),data.get('disable') is True))
+                except (vision.VisionError,OSError) as e:
+                    return self.reply(400,{'error':str(e) if isinstance(e,vision.VisionError) else 'Não foi possível salvar a chave local'})
+                finally: LOCK.release()
             name=data.get('name','')
             ean=data.get('ean','')
             if not isinstance(name,str) or not 2<=len(name.strip())<=250 or not isinstance(ean,str) or not valid_ean(ean): raise ValueError()

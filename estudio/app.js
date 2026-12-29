@@ -67,7 +67,7 @@ seed.profile='general';seed.modules=defaultModules('irapuru');seed.art_ref='refe
 
 const labels={draft:'Em edição',pending:'Aguardando aprovação',approved:'Aprovada',released:'Liberada',published:'Divulgação registrada',correction:'Em correção'};
 const actionNames={imported:'Campanha iniciada',save:'Alterações salvas',submit:'Enviada para aprovação',return:'Devolvida para correção',approve:'Promoção aprovada',confirm:'Promoção confirmada e liberada',release:'Tabloide liberado',published:'Divulgação registrada (teste)',report:'Erro informado · versão anterior bloqueada',resolve:'Providência registrada · ocorrência encerrada'};
-const fieldNames={profile:'Tipo de campanha',product_count:'Quantidade de produtos',name:'Descrição',start:'Início',end:'Fim',theme:'Tema',art_prompt:'Instruções para arte por IA',source_file:'Arquivo importado',source_heading:'Validade na planilha',art_ok:'Arte conferida',quality_standard:'Padrão visual conferido',ai_prompt:'Instruções de busca por IA',search_failed:'Busca sem resultado',ean:'EAN',old:'Preço de',price:'Preço por',source:'Fonte da foto',origin:'Origem',review:'Produto conferido',rights:'Uso autorizado',image:'Foto',photo_stale:'Foto precisa de reconferência',previous_identity:'Identidade anterior da foto'};
+const fieldNames={profile:'Tipo de campanha',product_count:'Quantidade de produtos',name:'Descrição',start:'Início',end:'Fim',theme:'Tema',art_prompt:'Instruções para arte por IA',source_file:'Arquivo importado',source_heading:'Validade na planilha',art_ok:'Arte conferida',quality_standard:'Padrão visual conferido',ai_prompt:'Instruções de busca por IA',search_failed:'Busca sem resultado',ean:'EAN',old:'Preço de',price:'Preço por',source:'Fonte da foto',origin:'Origem',review:'Produto conferido',rights:'Uso autorizado',image:'Foto',photo_stale:'Foto precisa de reconferência',previous_identity:'Identidade anterior da foto',search_status:'Resultado da busca',search_provider:'Fornecedor da foto',search_title:'Descrição na fonte',search_attempts:'Tentativas de busca',search_image_url:'Endereço da foto',search_license:'Uso indicado pela fonte',vision_status:'Seleção visual por IA',vision_score:'Nota visual',vision_reason:'Motivo da avaliação',vision_count:'Quantidade de fotos avaliadas',vision_model:'Modelo de visão',vision_audit:'Avaliações das candidatas'};
 const clone=x=>JSON.parse(JSON.stringify(x));const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const money=n=>Number.isInteger(n)?(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
 const cents=v=>{let x=v.trim().replace(/^R\$\s*/,'').replace(/\s/g,'');if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(x)&&!/^\d+\.\d{1,2}$/.test(x))return null;let n=Number(x.includes(',')?x.replaceAll('.','').replace(',','.'): /^\d{1,3}(?:\.\d{3})+$/.test(x)?x.replaceAll('.',''):x);return Number.isFinite(n)&&n>=0&&n<1000000?Math.round(n*100):null};
@@ -96,7 +96,7 @@ let c=()=>state[activeId],editable=()=>['draft','correction'].includes(c().state
 function toast(s){$('#toast').textContent=s;$('#toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),5000)}
 function load(payload){if(Array.isArray(payload.prompts))library=payload.prompts;actor=payload.actor;state=payload.stores;csrf=payload.csrf||'';store=c().store;doc=clone(c().doc);doc.profile=profileId(doc);doc.art_prompt=doc.art_prompt??ART_DEFAULT;doc.source_file=doc.source_file??'Planilha anterior';doc.source_heading=doc.source_heading??'';doc.modules=ensureModules(doc.modules,store);doc.art_ref=doc.art_ref||'pending';if(editable()&&doc.quality_standard!==QUALITY_STANDARD)doc.art_ok=false;doc.products.forEach(p=>{p.ai_prompt=p.ai_prompt??'';p.search_failed=p.search_failed??false});dirty=false;render()}
 async function request(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify(body)}:{});const x=await r.json();if(!r.ok)throw Error(x.error||'Não foi possível concluir.');return x}
-function delta(a,b){let d=[];for(const k of ['name','start','end','profile','theme','art_prompt','art_ok','quality_standard','source_file','source_heading','art_ref'])if(a[k]!==b[k])d.push({field:k,before:a[k],after:b[k]});if(a.products.length!==b.products.length)d.push({field:'product_count',before:a.products.length,after:b.products.length});for(let i=0;i<Math.max(a.products.length,b.products.length);i++){let before=a.products[i]||{},after=b.products[i]||{};for(const k of ['name','ean','old','price','source','origin','review','rights','image','ai_prompt','search_failed','photo_stale','previous_identity','search_status','search_provider','search_title','search_attempts','search_image_url','search_license'])if(before[k]!==after[k])d.push({name:after.name||before.name||'Produto '+(i+1),field:k,before:k==='image'?'Imagem anterior':before[k],after:k==='image'?'Imagem substituída':after[k]})}for(const m of MODULES){for(const k of ['enabled','text'])if(a.modules?.[m.key]?.[k]!==b.modules?.[m.key]?.[k])d.push({field:m.title+' · '+(k==='enabled'?'Exibir':'Texto'),before:a.modules?.[m.key]?.[k],after:b.modules?.[m.key]?.[k]})}return d}
+function delta(a,b){let d=[];for(const k of ['name','start','end','profile','theme','art_prompt','art_ok','quality_standard','source_file','source_heading','art_ref'])if(a[k]!==b[k])d.push({field:k,before:a[k],after:b[k]});if(a.products.length!==b.products.length)d.push({field:'product_count',before:a.products.length,after:b.products.length});for(let i=0;i<Math.max(a.products.length,b.products.length);i++){let before=a.products[i]||{},after=b.products[i]||{};for(const k of ['name','ean','old','price','source','origin','review','rights','image','ai_prompt','search_failed','photo_stale','previous_identity','search_status','search_provider','search_title','search_attempts','search_image_url','search_license','vision_status','vision_score','vision_reason','vision_count','vision_model','vision_audit'])if(before[k]!==after[k])d.push({name:after.name||before.name||'Produto '+(i+1),field:k,before:k==='image'?'Imagem anterior':before[k],after:k==='image'?'Imagem substituída':after[k]})}for(const m of MODULES){for(const k of ['enabled','text'])if(a.modules?.[m.key]?.[k]!==b.modules?.[m.key]?.[k])d.push({field:m.title+' · '+(k==='enabled'?'Exibir':'Texto'),before:a.modules?.[m.key]?.[k],after:b.modules?.[m.key]?.[k]})}return d}
 function demoAct(a){const o=demoState[activeId],t=new Date().toISOString();let detail=[];if(a.action==='save'){detail=delta(o.doc,a.doc);if(!detail.length&&o.store===store)return;o.version++;o.doc=clone(a.doc);o.store=store;o.name=stores[store]}else if(a.action==='submit')o.state='pending';else if(a.action==='return')o.state=o.incidents.some(i=>i.status==='open')?'correction':'draft';else if(a.action==='approve')o.state='approved';else if(a.action==='confirm'){
  if(!['draft','correction','pending'].includes(o.state)||!valid())throw Error('Confira os produtos, validade e arte.');
  if(o.incidents.some(i=>i.status==='open'&&o.version<=i.original_version))throw Error('Salve uma nova versão corrigida antes de confirmar.');
@@ -424,26 +424,75 @@ const webSearchHosted=()=>typeof location.protocol==='string'&&location.protocol
 let webSearchTask=null;
 const webMissing=p=>p.name.trim()&&(p.image===EMPTY_PHOTO||p.photo_stale);
 const webKey=p=>canonicalName(p)+'|'+String(p.ean||'');
+const webEligible=(p,manual=false)=>webMissing(p)||(manual&&p.name.trim()&&p.image!==EMPTY_PHOTO&&!p.review&&!p.rights&&p.origin==='Foto candidata');
+const VISION_KEYS=['vision_status','vision_score','vision_reason','vision_count','vision_model','vision_audit'];
+let visionState=null;
+function visionLabel(){
+ if(!visionState)return 'IA de visão não configurada';
+ return (visionState.message||'IA de visão')+(visionState.configured?' · '+visionState.used+'/'+visionState.limit+' consultas/24h':'');
+}
+function showVisionState(){
+ const status=$('#vision-state');if(status)status.textContent=visionLabel();
+ const info=$('#vision-info');if(info)info.textContent=visionLabel();
+ const btn=$('#vision-configure');if(btn)btn.disabled=!!webSearchTask||!webSearchHosted();
+}
+async function refreshVisionState(){
+ if(!webSearchHosted())return;
+ try{const res=await fetch('/api/vision-status',{cache:'no-store'});if(res.ok){const data=await res.json();if(typeof data.configured==='boolean')visionState=data;showVisionState()}}catch(e){}
+}
+function openVisionConfig(){
+ if(!webSearchHosted()){toast('Abra pelo Iniciar.cmd para configurar.');return}
+ if(webSearchTask){toast('Aguarde a busca atual.');return}
+ $('#vision-key').value='';$('#vision-free').checked=false;$('#vision-message').textContent='';
+ showVisionState();$('#vision-dialog').showModal();void refreshVisionState();
+}
+function closeVisionConfig(){$('#vision-key').value='';$('#vision-dialog').close()}
+async function saveVisionConfig(disable=false){
+ const key=$('#vision-key').value.trim(),confirmed=$('#vision-free').checked, msg=$('#vision-message');
+ if(!disable&&(!key||!confirmed)){msg.textContent='Cole a chave e confirme que o projeto não tem faturamento.';return}
+ $('#vision-save').disabled=true;$('#vision-disable').disabled=true;msg.textContent='Salvando…';
+ try{
+  const res=await fetch('/api/vision-config',{method:'POST',headers:{'Content-Type':'application/json','X-Ikeda-Search':'v12'},
+    body:JSON.stringify(disable?{disable:true}:{key,free_confirmed:confirmed})});
+  const data=await res.json();if(!res.ok)throw Error(data.error||'Não foi possível configurar a IA.');
+  visionState=data;showVisionState();closeVisionConfig();toast(disable?'Seleção por IA desativada.':'IA de visão configurada. Importe uma planilha ou busque fotos pendentes.');
+ }catch(e){msg.textContent=e.message||'Não foi possível configurar a IA.'}
+ finally{$('#vision-key').value='';$('#vision-save').disabled=false;$('#vision-disable').disabled=false}
+}
+function applyVisionMeta(p,result){
+ for(const k of VISION_KEYS)delete p[k];
+ if(['selected','rejected','unavailable','off','not_run'].includes(result.vision_status)){
+  p.vision_status=result.vision_status;
+  p.vision_reason=String(result.vision_reason||'').slice(0,180);
+  if(Number.isInteger(result.vision_score)&&result.vision_score>=0&&result.vision_score<=100)p.vision_score=result.vision_score;
+  if(Number.isInteger(result.vision_count)&&result.vision_count>=0&&result.vision_count<=3)p.vision_count=result.vision_count;
+  if(result.vision_model)p.vision_model=String(result.vision_model).slice(0,80);
+  if(Array.isArray(result.vision_audit))p.vision_audit=JSON.stringify(result.vision_audit.slice(0,3)).slice(0,1800);
+ }
+}
 function webStatus(p){
+  if(p.vision_status==='selected')return 'IA selecionou '+(p.vision_score??'')+'/100 · '+(p.vision_count||1)+' candidata(s)';
+  if(p.vision_status==='rejected')return 'IA não recomendou as candidatas';
+  if(p.vision_status==='unavailable')return 'Sem análise da IA · confira manualmente';
   if(p.search_status==='found')return (p.search_provider||'Web')+' · candidata';
   if(p.search_status==='not_found')return 'Sem correspondência na busca';
   if(p.search_status==='unavailable')return 'Busca indisponível';
   if(p.search_status==='invalid')return 'Confira descrição ou EAN';
   return '';
 }
-function clearWebMeta(p){for(const k of ['search_status','search_provider','search_title','search_attempts','search_image_url','search_license'])delete p[k]}
+function clearWebMeta(p){for(const k of ['search_status','search_provider','search_title','search_attempts','search_image_url','search_license',...VISION_KEYS])delete p[k]}
 function webSearchPanel(){
  const task=webSearchTask?.doc===doc?webSearchTask:null, missing=doc.products.filter(webMissing).length;
  let note=task?'Buscando '+task.done+'/'+task.total+' · '+task.found+' foto(s) candidata(s)':!webSearchHosted()?'Abra pelo Iniciar.cmd para ativar a busca gratuita.':missing?missing+' produto(s) sem foto atual.':'Todos os produtos têm foto. Confira as candidatas.';
- return '<div class="web-search-panel" role="status" aria-live="polite"><div><div class="web-search-title">Busca automática de fotos</div><span id="web-search-progress">'+safe(note)+'</span></div><div class="tools"><button id="web-search-all" type="button" class="small primary" '+(!editable()||!missing||!!webSearchTask||!webSearchHosted()?'disabled':'')+'>Buscar fotos pendentes</button><button id="web-search-stop" type="button" class="small" '+(!task?'hidden':'')+'>Parar</button></div></div>';
+ return '<div class="web-search-panel" role="status" aria-live="polite"><div><div class="web-search-title">Busca automática de fotos</div><span id="web-search-progress">'+safe(note)+'</span><div id="vision-state" class="web-vision-state">'+safe(visionLabel())+'</div></div><div class="tools"><button id="vision-configure" type="button" class="small" '+(!webSearchHosted()||webSearchTask?'disabled':'')+'>Configurar IA</button><button id="web-search-all" type="button" class="small primary" '+(!editable()||!missing||!!webSearchTask||!webSearchHosted()?'disabled':'')+'>Buscar fotos pendentes</button><button id="web-search-stop" type="button" class="small" '+(!task?'hidden':'')+'>Parar</button></div></div>';
 }
 function refreshWebSearchPanel(){
  const note=$('#web-search-progress'),button=$('#web-search-all'),stop=$('#web-search-stop');
  if(!note||!button||!stop)return;
  const task=webSearchTask?.doc===doc?webSearchTask:null,missing=doc.products.filter(webMissing).length;
- let found=doc.products.filter(p=>p.search_status==='found').length,failed=doc.products.filter(p=>['not_found','unavailable','invalid'].includes(p.search_status)).length;
+ let found=doc.products.filter(p=>p.search_status==='found').length,failed=doc.products.filter(p=>['not_found','unavailable','invalid','vision_rejected'].includes(p.search_status)).length;
  note.textContent=task?'Buscando '+task.done+'/'+task.total+' · '+task.found+' encontrada(s)'+(task.current?' · '+task.current:''):!webSearchHosted()?'Abra pelo Iniciar.cmd para ativar a busca gratuita.':(found?found+' encontrada(s) na web · ':'')+missing+' sem foto atual'+(failed?' · '+failed+' busca(s) sem resultado':'')+'.';
- button.disabled=!editable()||!missing||!!webSearchTask||!webSearchHosted();stop.hidden=!task;
+ button.disabled=!editable()||!missing||!!webSearchTask||!webSearchHosted();stop.hidden=!task;showVisionState();
 }
 async function compactWebImage(data){
  if(typeof data!=='string'||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data)||data.length>4_100_000)throw Error('Foto inválida.');
@@ -457,12 +506,12 @@ async function compactWebImage(data){
 function webResultURL(value){try{let x=new URL(value);return x.protocol==='https:'&&!x.username&&!x.password?x.href:''}catch(e){return ''}}
 function applyWebResult(p,result,image){
  clearWebMeta(p);p.search_attempts=Array.isArray(result.attempts)?result.attempts.map(x=>String(x.source)+': '+String(x.status)).slice(0,4).join(' · ').slice(0,400):'';
- p.search_status=result.status;
+ p.search_status=result.status;applyVisionMeta(p,result);
  if(result.status==='found'&&image&&webResultURL(result.source)&&webResultURL(result.image_url)){
    p.image=image;p.source=webResultURL(result.source);p.origin='Foto candidata';p.rights=false;p.review=false;p.photo_stale=false;p.previous_identity='';p.search_failed=false;p.ai_prompt='';
    p.search_provider=String(result.provider||'Web').slice(0,100);p.search_title=String(result.title||'').slice(0,240);p.search_image_url=webResultURL(result.image_url);p.search_license=String(result.license||'Uso a confirmar').slice(0,240);
  }else{
-   p.search_status=result.status==='not_found'?'not_found':result.status==='invalid'?'invalid':'unavailable';p.search_failed=p.search_status!=='invalid';
+   p.search_status=result.status==='vision_rejected'?'vision_rejected':result.status==='not_found'?'not_found':result.status==='invalid'?'invalid':'unavailable';p.search_failed=p.search_status!=='invalid';
  }
  doc.art_ok=false;change();
 }
@@ -476,10 +525,10 @@ function refreshWebRow(p){
  }else if(!el)rows();
  refreshCounts();refreshWebSearchPanel();
 }
-async function lookupWebPhotos(products=doc.products.filter(webMissing)){
+async function lookupWebPhotos(products=doc.products.filter(webMissing),manual=false){
  if(!editable())return;if(webSearchTask){toast('Aguarde a busca atual.');return}
  if(!webSearchHosted()){toast('Abra o Estúdio pelo Iniciar.cmd para ativar a busca gratuita.');return}
- const targets=products.filter(webMissing).map(p=>({p,key:webKey(p),image:p.image,source:p.source}));
+ const targets=products.filter(p=>webEligible(p,manual)).map(p=>({p,key:webKey(p),image:p.image,source:p.source,hadCurrent:!webMissing(p)}));
  if(!targets.length){toast('Nenhuma foto pendente.');return}
  const task={doc,id:activeId,total:targets.length,done:0,found:0,stopped:false,current:'',controller:null};
  webSearchTask=task;refreshWebSearchPanel();
@@ -488,12 +537,12 @@ async function lookupWebPhotos(products=doc.products.filter(webMissing)){
   for(const target of targets){
    if(!active())break;
    const p=target.p;
-   const same=()=>active()&&doc.products.includes(p)&&webKey(p)===target.key&&p.image===target.image&&p.source===target.source&&webMissing(p);
+   const same=()=>active()&&doc.products.includes(p)&&webKey(p)===target.key&&p.image===target.image&&p.source===target.source&&webEligible(p,manual);
    if(!same()){task.done++;continue}
    let result,image=null;
    task.current=p.name;refreshWebSearchPanel();
    const controller=new AbortController();task.controller=controller;
-   let timer=setTimeout(()=>controller.abort(),45000);
+   let timer=setTimeout(()=>controller.abort(),90000);
    try{
     if(!eanOk(p.ean)||p.name.trim().length<2||p.name.trim().length>250)result={status:'invalid'};
     else{
@@ -504,12 +553,19 @@ async function lookupWebPhotos(products=doc.products.filter(webMissing)){
     }
    }catch(e){result={status:'unavailable',attempts:[{source:'Web',status:'conexão indisponível'}]}}
    finally{clearTimeout(timer);task.controller=null}
-   if(same()){applyWebResult(p,result,image);if(p.search_status==='found')task.found++;refreshWebRow(p)}
+   if(same()){
+    if(target.hadCurrent&&result.vision_status!=='selected'){
+      // An explicit re-search must not replace the current candidate on error/rejection.
+      applyVisionMeta(p,{...result,vision_status:result.vision_status==='rejected'?'rejected':'unavailable',
+        vision_reason:result.vision_reason||'Nenhuma alternativa selecionada pela IA. Foto atual mantida.'});change();
+    }else{applyWebResult(p,result,image);if(p.search_status==='found')task.found++}
+    refreshWebRow(p)
+   }
    task.done++;task.current='';refreshWebSearchPanel();
   }
  }finally{
   if(webSearchTask===task)webSearchTask=null;
-  refreshWebSearchPanel();
+  refreshWebSearchPanel();void refreshVisionState();
   if(active())toast('Busca concluída: '+task.found+' candidata(s). Confira as fotos e salve a campanha.');
  }
 }
@@ -517,7 +573,7 @@ function stopWebSearch(){if(webSearchTask){webSearchTask.stopped=true;webSearchT
 
 function productsView(){let failed=doc.products.filter(p=>p.search_failed).length;return sourceStrip()+webSearchPanel()+'<div class="tools" style="margin-bottom:12px"><label style="margin:0">Validade</label><input aria-label="Início da validade" style="max-width:160px" type="date" data-doc="start" value="'+safe(doc.start)+'" '+(editable()?'':'disabled')+'><span>até</span><input aria-label="Fim da validade" style="max-width:160px" type="date" data-doc="end" value="'+safe(doc.end)+'" '+(editable()?'':'disabled')+'></div><div class="product-topbar"><div class="stats"><div class="stat"><strong>'+doc.products.length+'</strong><span>Produtos</span></div><div class="stat"><strong id="checked">'+count()+'/'+doc.products.length+'</strong><span>Conferidos</span></div><div class="stat"><strong id="pending">'+(doc.products.length-count())+'</strong><span>Pendentes</span></div></div><div class="tools"><button id="open-preview" class="small">Ver prévia</button><button id="download-products" class="small primary">Baixar PNG para WhatsApp</button><button id="help-search" class="small" '+(!failed||!editable()?'disabled':'')+'>Busca por IA ('+failed+')</button></div></div><div class="tools">'+searchBox('filter',filter,'Buscar produto ou EAN')+'<select id="filter-status"><option value="all">Todos</option><option value="pending" '+(onlyPending?'selected':'')+'>Pendentes</option></select></div><p class="muted" style="margin-top:9px">Clique na foto para ampliar ou em Trocar para usar um link/arquivo. Alterar descrição ou EAN exige nova conferência.</p><div class="product-table-wrap"><table class="product-table"><colgroup><col style="width:7%"><col style="width:24%"><col style="width:9%"><col style="width:9%"><col style="width:23%"><col style="width:15%"><col style="width:13%"></colgroup><thead><tr><th>Foto</th><th>Produto / EAN</th><th>De (R$)</th><th>Por (R$)</th><th>Origem / fonte</th><th>Conferência</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div>'}
 function productHtml(p){let d=editable()?'':'disabled',q=encodeURIComponent((p.ean?p.ean+' ':'')+p.name+' embalagem foto oficial'),v=(n)=>n===null?'':(n/100).toFixed(2).replace('.',','),originok=['Foto oficial','Foto autorizada','Gerada por IA'].includes(p.origin);
-return '<tr class="product" data-id="'+p.id+'"><td class="photo-cell" data-label="Foto"><div class="photo-box">'+(p.image===EMPTY_PHOTO?'<div class="empty-photo">Sem foto</div>':'<button type="button" data-expand-photo class="photo-open" title="Ampliar foto" aria-label="Ampliar foto de '+safe(p.name)+'"><img class="photo" src="'+safe(p.image)+'" alt=""></button>')+(editable()?'<button type="button" class="tiny" data-photo>Trocar</button>':'')+'</div></td><td class="product-info" data-label="Produto / EAN"><div class="stack"><input class="product-name" aria-label="Descrição do produto" data-k="name" title="'+safe(p.name)+'" value="'+safe(p.name)+'" '+d+'><input aria-label="EAN" data-k="ean" placeholder="EAN opcional" value="'+safe(p.ean)+'" '+d+'></div></td><td data-label="De (R$)"><input class="price-input" aria-label="Preço de" data-k="old" inputmode="decimal" value="'+v(p.old)+'" '+d+'></td><td data-label="Por (R$)"><input class="price-input promo-price" aria-label="Preço por" data-k="price" inputmode="decimal" value="'+v(p.price)+'" '+d+'></td><td class="source-info" data-label="Origem / fonte"><div class="stack"><select data-k="origin" aria-label="Origem da foto" '+d+'>'+['Foto candidata','Foto oficial','Foto autorizada','Origem incerta','Gerada por IA'].map(o=>'<option '+(p.origin===o?'selected':'')+'>'+o+'</option>').join('')+'</select><input data-k="source" aria-label="Fonte da imagem" title="'+safe(p.source)+'" value="'+safe(p.source)+'" placeholder="'+(p.origin==='Gerada por IA'?'Ferramenta de IA (opcional)':'Site ou fornecedor')+'" '+d+'>'+(editable()?'<button type="button" class="link-action" data-load-source>Carregar link como foto</button>':'')+(p.search_status?'<small class="web-photo-status" title="'+safe(p.search_attempts||'')+'">'+safe(webStatus(p))+(p.search_title?' · '+safe(p.search_title):'')+'</small>':'')+(p.search_license?'<small class="muted">'+safe(p.search_license)+'</small>':'')+'</div></td><td class="check-info" data-label="Conferência"><div class="stack"><label class="check-label"><input type="checkbox" data-k="review" '+(p.review&&p.rights?'checked':'')+' '+d+'> Conferido</label><span data-item-status>'+badge(itemStatus(p),itemOk(p)?'good':'warn')+'</span></div></td><td class="actions-info" data-label="Ações"><div class="actions-col"><a data-search class="search-link" href="https://www.google.com/search?tbm=isch&q='+q+'" target="_blank" rel="noopener noreferrer">Busca manual ↗</a>'+(editable()&&webMissing(p)?'<button type="button" class="tiny" data-web-search>Buscar agora</button>':'')+(editable()?'<button class="tiny" data-failed>'+ (p.search_failed?'Não encontrada ✓':'Não encontrei')+'</button>':'')+'<button class="tiny" data-history>Histórico</button></div></td></tr>'}
+return '<tr class="product" data-id="'+p.id+'"><td class="photo-cell" data-label="Foto"><div class="photo-box">'+(p.image===EMPTY_PHOTO?'<div class="empty-photo">Sem foto</div>':'<button type="button" data-expand-photo class="photo-open" title="Ampliar foto" aria-label="Ampliar foto de '+safe(p.name)+'"><img class="photo" src="'+safe(p.image)+'" alt=""></button>')+(editable()?'<button type="button" class="tiny" data-photo>Trocar</button>':'')+'</div></td><td class="product-info" data-label="Produto / EAN"><div class="stack"><input class="product-name" aria-label="Descrição do produto" data-k="name" title="'+safe(p.name)+'" value="'+safe(p.name)+'" '+d+'><input aria-label="EAN" data-k="ean" placeholder="EAN opcional" value="'+safe(p.ean)+'" '+d+'></div></td><td data-label="De (R$)"><input class="price-input" aria-label="Preço de" data-k="old" inputmode="decimal" value="'+v(p.old)+'" '+d+'></td><td data-label="Por (R$)"><input class="price-input promo-price" aria-label="Preço por" data-k="price" inputmode="decimal" value="'+v(p.price)+'" '+d+'></td><td class="source-info" data-label="Origem / fonte"><div class="stack"><select data-k="origin" aria-label="Origem da foto" '+d+'>'+['Foto candidata','Foto oficial','Foto autorizada','Origem incerta','Gerada por IA'].map(o=>'<option '+(p.origin===o?'selected':'')+'>'+o+'</option>').join('')+'</select><input data-k="source" aria-label="Fonte da imagem" title="'+safe(p.source)+'" value="'+safe(p.source)+'" placeholder="'+(p.origin==='Gerada por IA'?'Ferramenta de IA (opcional)':'Site ou fornecedor')+'" '+d+'>'+(editable()?'<button type="button" class="link-action" data-load-source>Carregar link como foto</button>':'')+((p.search_status||p.vision_status)?'<small class="web-photo-status" title="'+safe([p.search_attempts,p.vision_reason].filter(Boolean).join(' · '))+'">'+safe(webStatus(p))+(p.vision_reason?' · '+safe(p.vision_reason):p.search_title?' · '+safe(p.search_title):'')+'</small>':'')+(p.search_license?'<small class="muted">'+safe(p.search_license)+'</small>':'')+'</div></td><td class="check-info" data-label="Conferência"><div class="stack"><label class="check-label"><input type="checkbox" data-k="review" '+(p.review&&p.rights?'checked':'')+' '+d+'> Conferido</label><span data-item-status>'+badge(itemStatus(p),itemOk(p)?'good':'warn')+'</span></div></td><td class="actions-info" data-label="Ações"><div class="actions-col"><a data-search class="search-link" href="https://www.google.com/search?tbm=isch&q='+q+'" target="_blank" rel="noopener noreferrer">Busca manual ↗</a>'+(editable()&&webEligible(p,true)?'<button type="button" class="tiny" data-web-search>'+(webMissing(p)?'Buscar agora':'Reavaliar com IA')+'</button>':'')+(editable()?'<button class="tiny" data-failed>'+ (p.search_failed?'Não encontrada ✓':'Não encontrei')+'</button>':'')+'<button class="tiny" data-history>Histórico</button></div></td></tr>'}
 function photoConfirmationError(p){if(!p.name.trim())return 'Informe a descrição do produto.';if(!eanOk(p.ean))return 'Confira o EAN informado.';if(!Number.isInteger(p.price)||p.price<=0||!Number.isInteger(p.old)||p.price>p.old)return 'Confira os preços De e Por.';if(p.image===EMPTY_PHOTO)return 'Adicione a foto antes de confirmar.';if(p.photo_stale)return 'A descrição ou EAN mudou. Abra a foto e confirme se ela corresponde ao produto atual, ou troque a imagem.';if(!sourceOk(p))return 'Informe o site ou fornecedor da foto.';if(p.origin==='Origem incerta')return 'A origem está incerta. Escolha uma foto candidata ou uma origem conhecida.';return ''}
 function updateProduct(p,k,value){
  const identity=['name','ean'].includes(k),before=canonicalName(p)+'|'+String(p.ean||'').trim();
@@ -540,7 +596,7 @@ function acceptReassociatedPhoto(p){if(!p.photo_stale||!p.name.trim()||!eanOk(p.
 function conferProduct(p){const error=photoConfirmationError(p);if(error)return error;if(p.origin==='Foto candidata')p.origin='Foto autorizada';p.review=true;p.rights=true;p.search_failed=false;return ''}
 function refreshCounts(){if(!$('#checked'))return;$('#checked').textContent=count()+'/'+doc.products.length;$('#pending').textContent=doc.products.length-count();let failed=doc.products.filter(p=>p.search_failed).length;$('#help-search').textContent='Busca por IA ('+failed+')';$('#help-search').disabled=!failed||!editable()}
 function rows(){const r=doc.products.filter(p=>(!onlyPending||!itemOk(p))&&normalize(p.name+' '+p.ean).includes(normalize(filter)));$('#rows').innerHTML=r.map(productHtml).join('')||'<tr><td colspan="7"><p>Nenhum produto encontrado.</p></td></tr>';$$('.product').forEach(bindProductRow)}
-function bindProductRow(el){let p=doc.products.find(x=>x.id===Number(el.dataset.id));const upd=()=>{el.querySelector('[data-k="review"]').checked=p.review&&p.rights&&!p.photo_stale;el.querySelector('[data-k="origin"]').value=p.origin;let source=el.querySelector('[data-k="source"]');source.value=p.source;source.title=p.source;source.placeholder=p.origin==='Gerada por IA'?'Ferramenta de IA (opcional)':'Site ou fornecedor';el.querySelector('[data-item-status]').innerHTML=badge(itemStatus(p),itemOk(p)?'good':'warn');el.querySelector('[data-search]').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((p.ean?p.ean+' ':'')+p.name+' embalagem foto oficial');let f=el.querySelector('[data-failed]');if(f)f.textContent=p.search_failed?'Não encontrada ✓':'Não encontrei';refreshCounts();change()};el.querySelectorAll('[data-k]').forEach(input=>{input.addEventListener(input.type==='checkbox'||input.tagName==='SELECT'||input.dataset.k==='source'?'change':'input',()=>{let k=input.dataset.k;if(k==='name')input.title=input.value;if(k==='source'&&p.origin!=='Gerada por IA'&&input.value!==p.source&&looksLikeImageLink(input.value)){let link=input.value;input.value=p.source;openReplacePhoto(p,link,true);return}if(k==='review'){if(input.checked){let error=conferProduct(p);if(error){input.checked=false;toast(error);return}el.querySelector('[data-k="origin"]').value=p.origin}else{p.review=false;p.rights=false}}else{updateProduct(p,k,input.value)}upd();if(k==='review'&&onlyPending&&itemOk(p)){rows();refreshCounts()}})});let expand=el.querySelector('[data-expand-photo]');if(expand)expand.onclick=()=>openPhoto(p,el);el.querySelector('[data-history]').onclick=()=>openProductHistory(p,el);let replaceButton=el.querySelector('[data-photo]');if(replaceButton)replaceButton.onclick=()=>openReplacePhoto(p);let loadSource=el.querySelector('[data-load-source]');if(loadSource)loadSource.onclick=()=>openReplacePhoto(p,el.querySelector('[data-k="source"]').value,true);let web=el.querySelector('[data-web-search]');if(web)web.onclick=()=>lookupWebPhotos([p]);let fail=el.querySelector('[data-failed]');if(fail)fail.onclick=()=>{p.search_failed=!p.search_failed;upd();if(p.search_failed)toast('Produto incluído na busca por IA.');}}
+function bindProductRow(el){let p=doc.products.find(x=>x.id===Number(el.dataset.id));const upd=()=>{el.querySelector('[data-k="review"]').checked=p.review&&p.rights&&!p.photo_stale;el.querySelector('[data-k="origin"]').value=p.origin;let source=el.querySelector('[data-k="source"]');source.value=p.source;source.title=p.source;source.placeholder=p.origin==='Gerada por IA'?'Ferramenta de IA (opcional)':'Site ou fornecedor';el.querySelector('[data-item-status]').innerHTML=badge(itemStatus(p),itemOk(p)?'good':'warn');el.querySelector('[data-search]').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((p.ean?p.ean+' ':'')+p.name+' embalagem foto oficial');let f=el.querySelector('[data-failed]');if(f)f.textContent=p.search_failed?'Não encontrada ✓':'Não encontrei';refreshCounts();change()};el.querySelectorAll('[data-k]').forEach(input=>{input.addEventListener(input.type==='checkbox'||input.tagName==='SELECT'||input.dataset.k==='source'?'change':'input',()=>{let k=input.dataset.k;if(k==='name')input.title=input.value;if(k==='source'&&p.origin!=='Gerada por IA'&&input.value!==p.source&&looksLikeImageLink(input.value)){let link=input.value;input.value=p.source;openReplacePhoto(p,link,true);return}if(k==='review'){if(input.checked){let error=conferProduct(p);if(error){input.checked=false;toast(error);return}el.querySelector('[data-k="origin"]').value=p.origin}else{p.review=false;p.rights=false}}else{updateProduct(p,k,input.value)}upd();if(k==='review'&&onlyPending&&itemOk(p)){rows();refreshCounts()}})});let expand=el.querySelector('[data-expand-photo]');if(expand)expand.onclick=()=>openPhoto(p,el);el.querySelector('[data-history]').onclick=()=>openProductHistory(p,el);let replaceButton=el.querySelector('[data-photo]');if(replaceButton)replaceButton.onclick=()=>openReplacePhoto(p);let loadSource=el.querySelector('[data-load-source]');if(loadSource)loadSource.onclick=()=>openReplacePhoto(p,el.querySelector('[data-k="source"]').value,true);let web=el.querySelector('[data-web-search]');if(web)web.onclick=()=>webMissing(p)||visionState?.configured?lookupWebPhotos([p],true):openVisionConfig();let fail=el.querySelector('[data-failed]');if(fail)fail.onclick=()=>{p.search_failed=!p.search_failed;upd();if(p.search_failed)toast('Produto incluído na busca por IA.');}}
 function models(kind){return library.filter(p=>p.kind===kind)}
 function promptOptions(kind){return models(kind).map(p=>'<option value="'+safe(p.id)+'" '+(kind==='art'&&p.text===doc.art_prompt?'selected':'')+'>'+safe(p.name)+'</option>').join('')}
 function libraryView(){const kinds=promptKindFilter==='all'?['art','search']:[promptKindFilter];return '<div class="library-controls"><div class="tools"><select id="library-filter"><option value="all">Todos os modelos</option><option value="art" '+(promptKindFilter==='art'?'selected':'')+'>Artes</option><option value="search" '+(promptKindFilter==='search'?'selected':'')+'>Busca de fotos</option></select></div><button id="new-prompt" class="primary">+ Novo prompt</button></div>'+kinds.map(k=>'<div class="library-group"><h3>'+(k==='art'?'Artes temáticas':'Busca de fotos')+'</h3><div class="library-grid">'+models(k).map(p=>'<article class="prompt-card"><h3>'+safe(p.name)+'</h3><div class="prompt-body">'+safe(p.text)+'</div><div class="tools">'+(k==='art'&&editable()?'<button class="small primary" data-use-model="'+safe(p.id)+'" >Gerar arte com este prompt</button>':'')+'<button class="small" data-edit-model="'+safe(p.id)+'">Editar</button><button class="small" data-copy-model="'+safe(p.id)+'">Copiar</button></div></article>').join('')+'</div></div>').join('')}
@@ -611,7 +667,7 @@ function parseOdsXml(xml){
 function applyImported(parsed,name){
  registerCatalog(doc);const prior=catalogProducts();
  doc.products=parsed.products.map((p,i)=>{let match=matchCatalog(p,prior);
- return {id:i+1,...p,origin:match?.origin||'Origem incerta',source:match?.source||'',image:match?.image||EMPTY_PHOTO,rights:!!match?.rights,review:false,ai_prompt:'',search_failed:false,...(match?.image&&match.image!==EMPTY_PHOTO?Object.fromEntries(['search_status','search_provider','search_title','search_attempts','search_image_url','search_license'].filter(k=>match[k]!==undefined).map(k=>[k,match[k]])): {})}
+ return {id:i+1,...p,origin:match?.origin||'Origem incerta',source:match?.source||'',image:match?.image||EMPTY_PHOTO,rights:!!match?.rights,review:false,ai_prompt:'',search_failed:false,...(match?.image&&match.image!==EMPTY_PHOTO?Object.fromEntries(['search_status','search_provider','search_title','search_attempts','search_image_url','search_license',...VISION_KEYS].filter(k=>match[k]!==undefined).map(k=>[k,match[k]])): {})}
  });
  doc.source_file=name.slice(0,260);doc.source_heading=parsed.heading||'';doc.art_ok=false;filter='';onlyPending=false;dirty=true;tab='products';render()
 }
@@ -648,7 +704,11 @@ async function confirmArtQuality(e){
 }
 function artView(){let d=editable()?'':'disabled',m=models('art').find(p=>p.text===doc.art_prompt),t=getTemplate(doc.art_ref,store);let description=t?.generation?.promptName||m?.name||'Prompt personalizado';return visualTemplatePanel()+'<div class="prompt-summary"><div><h3>Prompt da campanha</h3><p class="muted">'+safe(description)+'</p>'+(t?.generation?.mode==='simulation'?'<p class="muted">Template criado em modo de demonstração.</p>':'')+'</div>'+(editable()?'<button id="edit-campaign-prompt" class="small">Editar / gerar</button>':'')+'</div>'+modulePanel()+qualityPanel(d)}
 
-function showValue(field,v){return ['old','price'].includes(field)?money(v):typeof v==='boolean'?(v?'Sim':'Não'):String(v??'')}
+function showValue(field,v){
+ if(field==='vision_status')return ({selected:'Selecionada',rejected:'Nenhuma recomendada',unavailable:'Sem análise',off:'Desativada',not_run:'Não executada'})[v]||String(v??'');
+ if(field==='vision_audit'&&v){try{return JSON.parse(v).map(x=>x.source+' · '+x.quality+'/100 · '+({compatible:'Compatível',uncertain:'Identidade incerta',mismatch:'Incompatível'})[x.identity]+' · '+x.reason).join(' | ')}catch(e){return 'Registro de avaliação'}}
+ return ['old','price'].includes(field)?money(v):typeof v==='boolean'?(v?'Sim':'Não'):String(v??'')
+}
 function eventList(o){return '<div class="timeline">'+o.events.map(e=>'<div class="event"><h3>'+safe(actionNames[e.action]||e.action)+' · v'+e.version+'</h3><div class="muted">'+safe(e.actor_name)+' · '+safe(timed(e.at))+'</div>'+(e.reason?'<p>'+safe(e.reason)+'</p>':'')+(e.detail.length?'<details><summary class="muted">'+e.detail.length+' alteração(ões)</summary><div class="changes">'+e.detail.map(x=>'<div>'+safe((x.name?x.name+' · ':'')+(fieldNames[x.field]||x.field||'Ocorrência')+': '+showValue(x.field,x.before)+' → '+showValue(x.field,x.after))+'</div>').join('')+'</div></details>':'')+'</div>').join('')+'</div>'}
 function reviewView(){let o=c(),events=o.events,approval=events.find(e=>e.action==='approve'&&e.version===o.version),release=events.find(e=>e.action==='release'&&e.version===o.version),currentApproved=approval&&!['correction','draft','pending'].includes(o.state);let actions='';
  if(editable()||o.state==='pending')actions='<button id="confirm-promotion" class="primary" '+(!valid()?'disabled':'')+'>Confirmar e liberar promoção</button>';
@@ -875,7 +935,7 @@ function bind(){
  if($('#change-visual-template'))$('#change-visual-template').onclick=()=>nav('art');if($('#open-import'))$('#open-import').onclick=()=>{$('#sheet-file').value='';$('#sheet-message').textContent='';$('#sheet-dialog').showModal()};
  if(tab==='campaigns'){$$('[data-new-profile]').forEach(b=>b.onclick=()=>openCampaignDialog(null,b.dataset.newProfile));bindSearch('campaign-filter',v=>{campaignFilter=v;$('#campaign-results').innerHTML=campaignRows();bindCampaignRows()});bindCampaignRows()}
  if(tab==='catalog'){bindSearch('catalog-query',v=>{catalogQuery=v;$('#catalog-results').innerHTML=catalogRows();bindCatalogRows()});bindCatalogRows()}
- if(tab==='products'){rows();$('#web-search-all').onclick=()=>lookupWebPhotos();$('#web-search-stop').onclick=stopWebSearch;refreshWebSearchPanel();$('#open-preview').onclick=()=>{$('#preview-dialog').showModal();renderPosterInto($('#modal-poster'))};$('#download-products').onclick=downloadPoster;$('#help-search').onclick=openSearchDialog;bindSearch('filter',value=>{filter=value;rows()});$('#filter-status').onchange=e=>{onlyPending=e.target.value==='pending';rows()}}
+ if(tab==='products'){rows();$('#web-search-all').onclick=()=>lookupWebPhotos();$('#web-search-stop').onclick=stopWebSearch;$('#vision-configure').onclick=openVisionConfig;refreshWebSearchPanel();void refreshVisionState();$('#open-preview').onclick=()=>{$('#preview-dialog').showModal();renderPosterInto($('#modal-poster'))};$('#download-products').onclick=downloadPoster;$('#help-search').onclick=openSearchDialog;bindSearch('filter',value=>{filter=value;rows()});$('#filter-status').onchange=e=>{onlyPending=e.target.value==='pending';rows()}}
  if(tab==='art'){bindVisualTemplates();$$('[data-payment]').forEach(e=>e.onchange=()=>{let m=doc.modules.payments,names=new Set(selectedPayments(m));if(e.checked)names.add(e.dataset.payment);else names.delete(e.dataset.payment);m.selected=PAYMENT_OPTIONS.map(o=>o.name).filter(n=>names.has(n));m.text=m.selected.join(' · ');doc.art_ok=false;$('#art-ok').checked=false;change()});$$('[data-module-enabled]').forEach(e=>e.onchange=()=>{let m=doc.modules[e.dataset.moduleEnabled];m.enabled=e.checked;if(e.dataset.moduleEnabled==='payments')$$('[data-payment]').forEach(b=>b.disabled=!e.checked||!editable());else $('#mod-text-'+e.dataset.moduleEnabled).disabled=!e.checked||!editable();doc.art_ok=false;$('#art-ok').checked=false;change()});$$('[data-module-text]').forEach(e=>e.oninput=()=>{doc.modules[e.dataset.moduleText].text=e.value;doc.art_ok=false;$('#art-ok').checked=false;change()});$('#art-ok').onchange=confirmArtQuality;if($('#quality-products'))$('#quality-products').onclick=()=>nav('products');if($('#edit-campaign-prompt'))$('#edit-campaign-prompt').onclick=()=>openGenerator();}
  if(tab==='review'){if($('#confirm-promotion'))$('#confirm-promotion').onclick=confirmPromotion;if($('#release'))$('#release').onclick=()=>act('release');if($('#published'))$('#published').onclick=()=>{if(confirm('Registrar divulgação simulada desta versão? Nenhuma arte será publicada.'))act('published')};if($('#report'))$('#report').onclick=()=>reasonDialog('report');if($('#return'))$('#return').onclick=()=>reasonDialog('return');$$('[data-resolve]').forEach(b=>b.onclick=()=>reasonDialog('resolve',Number(b.dataset.resolve)))}
  if(tab==='library'){$('#library-filter').onchange=e=>{promptKindFilter=e.target.value;render()};$('#new-prompt').onclick=()=>openPromptDialog();$$('[data-use-model]').forEach(b=>b.onclick=()=>useArtModel(b.dataset.useModel));$$('[data-edit-model]').forEach(b=>b.onclick=()=>openPromptDialog(library.find(p=>p.id===b.dataset.editModel)));$$('[data-copy-model]').forEach(b=>b.onclick=()=>copyText(library.find(p=>p.id===b.dataset.copyModel).text))}
@@ -900,6 +960,7 @@ $('#photo-zoom').onclick=$('#zoom-image').onclick=togglePhotoZoom;
 $('#photo-close').onclick=$('#photo-done').onclick=()=>$('#photo-dialog').close();
 $('#photo-replace').onclick=()=>{let p=photoContext?.p;$('#photo-dialog').close();if(p)openReplacePhoto(p)};
 $('#photo-use').onclick=()=>{if(!editable()||!photoContext||!acceptReassociatedPhoto(photoContext.p)){$('#photo-warning').textContent='Confira a descrição e o EAN antes de reutilizar a foto.';return}$('#photo-dialog').close();rows();refreshCounts();change();toast('Foto associada à descrição atual. Marque Conferido após revisar os dados.')};
+$('#vision-close').onclick=$('#vision-cancel').onclick=closeVisionConfig;$('#vision-save').onclick=()=>saveVisionConfig();$('#vision-disable').onclick=()=>saveVisionConfig(true);$('#vision-dialog').addEventListener('close',()=>{$('#vision-key').value=''});
 $('#sheet-close').onclick=$('#sheet-cancel').onclick=()=>$('#sheet-dialog').close();$('#sheet-import').onclick=importSheet;
 $('#login').addEventListener('cancel',e=>{if(!c())e.preventDefault()});
 $('#reason-cancel').onclick=()=>$('#reason-dialog').close();$('#reason-ok').onclick=async()=>{let reason=$('#reason').value.trim();if(!reason){toast('Informe o motivo.');return}if(await act(reasonAction.action,{reason,incident:reasonAction.id}))$('#reason-dialog').close()};

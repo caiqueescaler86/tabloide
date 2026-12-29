@@ -1,6 +1,6 @@
-# Estúdio Ikeda — v12 (Git)
+# Estúdio Ikeda — v13 (Git)
 
-O protótipo roda no Windows, localmente, com Python 3 e Git. Não requer bibliotecas Python adicionais, chave de API nem administrador.
+O protótipo roda no Windows localmente com Python 3 e Git. Não requer bibliotecas Python adicionais nem administrador. A seleção visual é opcional e usa uma chave de projeto Free Tier do usuário.
 
 ## Instalação inicial
 
@@ -11,36 +11,49 @@ cd tabloide
 .\Iniciar.cmd
 ```
 
-Na primeira execução, o programa procura o arquivo privado `Ikeda_Estudio_Mockup_v12.zip` na pasta Downloads ou na raiz do projeto. Caso não encontre, abre uma seleção de arquivo. Escolha o ZIP que foi entregue no chat (ou o index.html original dele). Não basta baixar o ZIP público do GitHub: ele não contém o acervo comercial.
+Na primeira execução, o programa procura o arquivo privado `Ikeda_Estudio_Mockup_v12.zip` na pasta Downloads ou na raiz do projeto. Caso não encontre, abre uma seleção de arquivo. Escolha o ZIP entregue no chat (também aceita `Ikeda_Acervo_v12.zip` ou seu index.html original). Não basta baixar o ZIP público do GitHub: ele não contém o acervo comercial.
 
-O programa lê apenas os dados do acervo original, não executa o JavaScript antigo nem extrai arquivos arbitrários. Extrai as artes, fotos, fontes, prompts e a campanha de referência para `estudio/private/acervo.json`, ignorado pelo Git. O HTML é montado em memória a partir do código atual e do acervo local, mantendo a identidade visual do v12. Nenhum dado comercial ou arquivo de referência precisa ser publicado no GitHub.
+O programa lê apenas os dados do acervo original, não executa o JavaScript antigo nem extrai arquivos arbitrários. Extrai artes, fotos, fontes, prompts e a campanha de referência para `estudio/private/acervo.json`, ignorado pelo Git. O HTML é montado em memória a partir do código atual e do acervo local.
 
-O navegador abre em `http://127.0.0.1:8765/`. Deixe o terminal aberto. As campanhas, aprovações simuladas, catálogo e prompts alterados continuam no armazenamento do navegador; use o mesmo navegador/perfil e endereço a cada atualização. Se usava o v12 via servidor nesse endereço, os dados existentes são reutilizados. Dados do v11 aberto como arquivo HTML não são migrados automaticamente.
+O navegador abre em `http://127.0.0.1:8765/`. Deixe o terminal aberto. Use o mesmo navegador/perfil e endereço a cada atualização para preservar campanhas, catálogo e biblioteca de prompts. O v13 reutiliza o acervo e as campanhas salvas no v12 nesse endereço. Dados de v11 abertos como arquivo HTML não migram automaticamente.
 
 ## Atualizar
 
-Feche o servidor anterior (Ctrl+C no terminal) e execute `Atualizar.cmd` na raiz do repositório. O script executa `git pull --ff-only` e abre o Estúdio somente após sucesso. Não força a substituição de alterações nem limpa a pasta privada. Caso prefira:
+Feche o servidor anterior (Ctrl+C no terminal) e execute `Atualizar.cmd` na raiz do repositório. O script faz `git pull --ff-only` e abre o Estúdio somente após sucesso. Não força substituição de alterações nem limpa a pasta privada. Alternativamente:
 
 ```powershell
 git pull --ff-only
 .\Iniciar.cmd
 ```
 
-Ao importar uma planilha, a busca gratuita tenta o catálogo local, consulta catálogos públicos para fotos pendentes e exibe candidatas a conferir. A busca real continua sujeita à disponibilidade dessas fontes; foi testada com retornos simulados no ambiente de desenvolvimento. Não há publicação automática, IA paga ou banco compartilhado de produção.
+## Configurar seleção visual por IA (opcional)
+
+1. Abra [Google AI Studio — API Keys](https://aistudio.google.com/apikey).
+2. Crie uma chave de um projeto Gemini Developer API Free Tier, sem faturamento habilitado. Não use projeto pago: a aplicação não consegue verificar o plano da chave automaticamente.
+3. No Estúdio, entre em Produtos → Configurar IA. Cole a chave, confirme Free Tier e salve. A chave é armazenada somente no arquivo local `estudio/private/vision.json` (não é enviada ao GitHub nem guardada no navegador).
+4. Importe uma planilha com produtos novos. Para foto candidata anterior ainda não aprovada, use Reavaliar com IA.
+5. Confira a foto selecionada, nota e justificativa; somente a conferência humana autoriza o uso.
+
+O Gemini 3.1 Flash-Lite compara até três imagens distintas em uma chamada por produto pendente. A seleção prioriza identidade e depois qualidade visual; candidatos incompatíveis/incertos são rejeitados. Não usa geração de imagem ou ferramentas de pesquisa pagas. A chave não é consultada só por salvar. Limite local: 20 tentativas/24 horas, intervalo mínimo de seis segundos; pausa de 24h se a API retornar 429. Se não houver candidatos, não há chamada. Se a IA falhar, uma foto da fonte só entra como candidata sem análise e exige conferência. A foto atual não é substituída em uma reavaliação mal-sucedida.
+
+Somente descrição/EAN e imagens/títulos públicos de candidatos são enviados ao modelo; não enviamos planilha completa, valores de promoção, loja, operador nem acervo previamente aprovado. O Free Tier pode usar o conteúdo enviado para melhorar os serviços do provedor. Desativar IA remove a chave local sem zerar o controle de uso.
+
+A busca real na internet e a chamada ao Gemini ainda precisam ser testadas pelo operador com chave válida. Os testes automatizados usam respostas simuladas. Não há exportação comercial automática nem banco compartilhado de produção.
 
 ## Para desenvolvimento
 
-- `app.js` — ações da interface e composição do tabloide.
+- `app.js` — interface e composição do tabloide.
 - `index.template.html` — estrutura e estilo, sem ativos privados.
-- `acervo.py` — configuração e montagem segura de dados locais.
-- `server.py` — serviço loopback e busca de fotos.
-- `private/` — dados locais, nunca versionar.
+- `acervo.py` — configuração e montagem de dados locais.
+- `server.py` — serviço loopback e pesquisa de fotos.
+- `vision.py` — validação de chave, limites e comparação visual.
+- `private/` — acervo, chave e contador local, nunca versionar.
 
-Testar localmente:
+Teste local:
 
 ```powershell
 cd estudio
-python -m unittest -v test_search test_acervo
+python -m unittest -v test_search test_acervo test_vision
 ```
 
-Documentação: [busca de fotos v12](../docs/WEB_IMAGE_SEARCH_V12.md).
+Documentação: [busca v12](../docs/WEB_IMAGE_SEARCH_V12.md) · [seleção visual v13](../docs/IMAGE_VISION_V13.md).

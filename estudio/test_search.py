@@ -3,6 +3,9 @@ from unittest.mock import patch
 import server
 
 class SearchTests(unittest.TestCase):
+    def setUp(self):
+        patcher=patch.object(server.vision,"status",return_value={"ready":False,"configured":False,"message":"IA não configurada"})
+        patcher.start();self.addCleanup(patcher.stop)
     def test_identity(self):
         self.assertTrue(server.matches('Café Brasileiro 500 g','Cafe Brasileiro Tradicional 0,5 kg'))
         self.assertFalse(server.matches('Café Brasileiro 500 g','Cafe Brasileiro Tradicional 250 g'))
