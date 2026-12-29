@@ -28,3 +28,10 @@ Servidor vinculado exclusivamente a 127.0.0.1:8765; valida Host, Origin, POST JS
 No Windows, extrair ZIP, executar Iniciar.cmd, importar a planilha Feira de teste e medir encontrados/pendentes, qualidade de identidade e latência. Depois importar Geral para testar o cache. Não publicar preços fictícios. EAN continua pendente de confirmação.
 
 Referências: https://developers.vtex.com/docs/api-reference/search-api ; https://commons.wikimedia.org/wiki/Licenses .
+
+
+## Distribuição e atualizações via Git
+
+O código do v12 passou a ser versionado em `estudio/`. `Iniciar.cmd` abre o serviço local e, na primeira execução, importa os dados do ZIP v12 anterior para `estudio/private/acervo.json`. O diretório privado é ignorado pelo Git. `Atualizar.cmd` usa somente `git pull --ff-only`, sem limpar o acervo. O código atual remonta a interface usando os dados locais. Não alterar o endereço 127.0.0.1:8765 nem a chave de armazenamento; assim as campanhas do v12 são mantidas no mesmo navegador e perfil.
+
+Validação adicional: importação do ZIP original sem sobrescrever o acervo, descarte de caminhos arbitrários do ZIP, testes unitários (10 testes), HTTP local, regressão da interface e da composição após a separação dos ativos. Sem imagens comerciais, fontes binárias, preços, planilhas ou contatos do mercado nesta versão pública do código.

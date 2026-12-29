@@ -2,16 +2,33 @@
 
 MVP local e simples para criar encartes comerciais usando direção artística por IA e composição determinística. Não é SaaS.
 
-## Requisitos confirmados (28/12/2026)
+## Versão atual — Estúdio v12 (Windows)
 
-- Sempre 15 produtos: 3 linhas × 5 colunas. Esta regra substitui a proposta anterior de 3/4/5 colunas dinâmicas.
+O código atualizado agora está em `estudio/`. O protótipo local importa ODS/CSV, reaproveita fotos, tenta busca web gratuita, gera prévias de arte e simula o histórico de promoções.
+
+```powershell
+cd $HOME
+git clone https://github.com/caiqueescaler86/tabloide.git
+cd tabloide
+.\Iniciar.cmd
+```
+
+Na primeira execução, o Estúdio usa o ZIP privado `Ikeda_Estudio_Mockup_v12.zip` já baixado do chat (procura na pasta Downloads ou permite selecionar o arquivo). O acervo comercial fica em `estudio/private/`, ignorado pelo Git. O projeto abre no endereço local `http://127.0.0.1:8765/`.
+
+Após as próximas alterações, feche o Estúdio e execute `Atualizar.cmd` (ou `git pull --ff-only` e `Iniciar.cmd`). As campanhas salvas no mesmo perfil do navegador e endereço local permanecem no armazenamento do navegador; não há banco compartilhado de produção nesta versão. A busca real nos catálogos ainda precisa ser medida no ambiente do operador.
+
+[Instalação e operação detalhadas](estudio/README.md) · [Busca de imagens v12](docs/WEB_IMAGE_SEARCH_V12.md)
+
+## Requisitos do mockup (atualizados em 29/12/2026)
+
+- Loja geral: 15 produtos (5 colunas × 3 linhas). Feira, Saudável e Churrasco: referências de 9 produtos (3 colunas × 3 linhas). O mockup também aceita 12 produtos para teste (4 colunas × 3 linhas); periodicidade da loja geral e formatos adicionais ainda a confirmar.
 - Planilha de ofertas como fonte de verdade comercial.
 - Arte temática criada por IA, com acabamento profissional e identidade visual consistente.
 - Pesquisa de imagens primeiro por software sem LLM; se não localizar uma imagem confiável, informar a falha e solicitar/acionar fallback de IA com orçamento autorizado.
 - Fotos oficiais/autorizadas têm prioridade. Imagens sintetizadas são excepcionais, precisam ser identificadas na revisão e aprovadas antes da publicação.
 - Mesma linguagem visual nas imagens: escala, recorte, enquadramento e fundos coerentes, sem adulterar embalagens, preços ou descrições.
 
-## Protótipo 0.1
+## Protótipo legado 0.1
 
 Python 3.10+; nenhuma dependência externa para gerar HTML. O arquivo final é autônomo, abre offline no Chrome/Edge e pode ser impresso. ODS (estrutura histórica de oferta) e CSV UTF-8 com cabeçalhos `description,old_price,promo_price,ean`; EAN opcional.
 A arte temática entra como arquivo raster separado ou como referência já existente com cabeçalho/rodapé isolados. O protótipo não gera uma nova arte por IA, não busca imagens na internet e não publica material. A aprovação é registrada em relatório JSON; o HTML permanece marcado como prévia mesmo quando todos os itens estejam aprovados.
@@ -50,4 +67,4 @@ A opção SVG foi renderizada e examinada no piloto real; o HTML foi gerado e va
 - [Auditoria de referências open source](docs/OPEN_SOURCE_REVIEW.md)
 - [Contrato do protótipo](docs/PROTOTYPE.md)
 
-Sem serviços pagos ou GitHub Actions. A etapa de pesquisa de produto/IA será desenvolvida após validar o fluxo e a qualidade.
+Sem serviços pagos ou GitHub Actions. A busca web gratuita está em teste no v12; a integração de IA ainda depende de validação e aprovação de custo.
