@@ -24,3 +24,27 @@ Se imagem gerada por IA for excepcionalmente usada, informar na revisão e na co
 ## Aceitação
 
 Erros de preço/descrição/validade bloqueiam. Foto errada, ilegível, sem origem, sem autorização ou inconsistência de marca bloqueiam a publicação. Aprovação artística humana compara a peça às referências (título, acabamento, luminância, legibilidade, densidade, coerência). A pontuação proposta previamente é apenas hipótese, não KPI acordado.
+
+## Padrão visual reutilizável — revisão 1.0 (mockup v10)
+
+A referência comercial aprovada define o nível de acabamento. A composição não é uma imagem inteira gerada por IA: o gerador recebe o tema, o prompt editável e um contrato visual invariável. A integração futura deve resolver os IDs das referências para os ativos autorizados e enviá-los como contexto de qualidade, não para repetir a temática sazonal. Produtos, datas, valores, logo e rodapé são dados do compositor.
+
+### Contrato visual
+- Exportação vertical 1080 × 1544 px; cabeçalho em largura integral, 1080 × 494 px (2,19:1); tolerância de proporção de 4% e resolução mínima 960 × 430 px. Preservar título, margens de segurança e proporção; solicitar cabeçalho novo quando inválido.
+- Validade legível em faixa de 38 px. Exatamente 15 produtos em 5 colunas × 3 linhas. Área branca contínua com separação discreta, gênero comercial, sem grade técnica.
+- Tipografia condensada e hierarquizada. Nomes em até duas linhas, tamanho mínimo 22 px no arquivo de 1080 px; unidade associada ao número. Bloquear a conferência se não couber, em vez de omitir a informação.
+- Fotografias com proporção original, recorte conservador de bordas claras/transparência somente na composição, ancoragem junto ao preço. A fonte original não é alterada. Qualidade da embalagem, vista frontal, resolução, variante e autorização são conferidas pelo operador; recomendar troca quando resolução ou presença visual forem limitadas.
+- Etiquetas arredondadas de 66 px, linha de preço original riscado e valor promocional unido à moeda. Cor da etiqueta e moldura adaptadas à paleta temática; contraste mínimo 4,5:1 para valores e texto sobre etiqueta. Cores inválidas recebem paleta segura.
+- Rodapé modular com logotipo original, cartões selecionáveis individualmente, loja, redes sociais e aviso ilustrativo. Texto deve caber; nenhum dado comercial deve ser inventado ou cortado silenciosamente. Blocos desativados devem deixar espaço aos demais.
+- Toda alteração de produto, preço, validade, arte ou módulos invalida a conferência aplicável. A conferência salva a identificação do padrão visual e usa a rastreabilidade de versões já existente.
+
+### Fluxo no mockup
+1. Escolher prompt salvo, editar o tema, gerar candidato sem alterar campanha.
+2. Ver o tabloide inteiro, ampliar e inspecionar o resultado; aplicar somente após conferir o formato do cabeçalho. Campanha sem produtos pode salvar o template, mas não confirmar a arte final.
+3. Conferir o painel de qualidade: erros técnicos impedem marcar a arte como conferida; avisos de resolução/presença e avaliação de acabamento são humanos. A confirmação final reexecuta o teste.
+4. Prévia e PNG de teste usam o mesmo compositor. O fluxo de aprovação e histórico continua simulado; não há publicação comercial.
+
+### Validação
+Testes locais executados com Canvas e DOM simulado: Ano Novo, Feirão e três temas esquemáticos (Natal, Páscoa, Feira de frescos); mesmos 15 preços e caixas de preço; troca de tema preserva produtos/fotos; erro de cabeçalho, descrição longa, ausência/foto desatualizada e preço anômalo; contraste de paleta clara corrigido; exportação PNG e regressões de campanha/prompt/cartões. Não foi possível executar Chromium real no ambiente atual (executável indisponível).
+
+O provedor ainda é uma simulação local, sem chamadas pagas, geração artística real ou busca web automatizada. A validação de geometria não mede estética, fidelidade das embalagens nem garante uma imagem de IA sofisticada. A etapa futura deve testar candidatos reais em diferentes sazonalidades contra referências aprovadas, com revisão humana, antes de automatizar a publicação.
