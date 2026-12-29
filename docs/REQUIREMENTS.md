@@ -27,6 +27,11 @@
 | R19 | Confirmação direta | Um responsável autorizado confirma e libera sem encaminhamento a outra pessoa; aprovação e liberação auditadas atomicamente, sem dispensar validações. |
 | R20 | Instruções da IA | Campo editável para tema e estilo na arte e pedido de busca de foto real após falha convencional; instruções preservadas na versão. |
 
+| R21 | Planilha visível e importável | Botão de upload em Campanha e Produtos, ODS/CSV, validação dos 15 itens e confirmação de validade; nenhum descarte do rascunho se o arquivo falhar. |
+| R22 | Conferência em tabela única | Foto, nome, EAN, preços, fonte, origem, confirmação e ações lado a lado; sem abrir caixas individuais para conferir; prévia opcional. |
+| R23 | Biblioteca de prompts | Modelos reutilizáveis de arte e busca de foto, compartilhados, editáveis e versionados; texto selecionado copiado à versão da campanha. |
+| R24 | Pesquisa agrupada | Após falha convencional, preparar um pedido de busca por IA para os produtos marcados, usando um único modelo da biblioteca. |
+
 Detalhes e decisões de 29/12/2026: [Gestão de promoções, aprovação e busca web](APPROVAL_AND_SEARCH.md).
 
 ## Pendente

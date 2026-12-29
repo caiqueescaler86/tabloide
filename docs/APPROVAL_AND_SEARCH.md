@@ -17,6 +17,15 @@ Decisões de escopo de 29/12/2026. Mantém o padrão fixo de 15 produtos (3 linh
 - Após falha da busca convencional, o operador pode informar a falha e personalizar/copiar um pedido de busca por uma fotografia real da variante, peso/unidade e EAN, se fornecido. Nenhuma geração artificial implícita.
 - Os textos e a indicação de falha pertencem à versão da campanha. Mudança nas instruções da arte invalida a conferência da arte. A integração automática de IA segue pendente; copiar instruções não executa modelo nem consome tokens.
 
+## Evolução do mockup: planilha, tabela única e biblioteca
+
+- Planilha de ofertas é o ponto de partida, com botão de importação visível em Campanha e Produtos. A leitura do piloto aceita ODS (primeira aba, primeiro bloco DE/POR) e CSV com exatamente 15 registros; EAN opcional. Validade deve ser conferida pelo operador, sem inferir o ano. Arquivos incompatíveis são rejeitados sem substituir o rascunho.
+- Todos os campos operacionais de cada produto ficam visíveis em uma única tabela de largura integral: foto/troca, nome, EAN, De/Por, origem/fonte, confirmação e histórico. Sem expandir caixas por produto. Uma confirmação explícita declara identidade, valores, correspondência da foto e autorização de uso; campos de risco continuam validados individualmente. Prévia acessível sob demanda. Pesquisa e retorno ao produto preservam o contexto.
+- Biblioteca central de prompts, compartilhada pelas duas lojas, com modelos de arte temática e pesquisa de fotos. Criar, editar, copiar e selecionar uma instrução para a campanha. O texto aplicado é copiado para sua versão, de modo que futuras edições na biblioteca não alterem campanhas anteriores. Modelos da biblioteca são versionados no banco com autor e data.
+- Falha na busca convencional é marcada diretamente na linha; um pedido agrupado para a IA reúne somente os produtos marcados, selecionando um modelo salvo uma vez. A busca automatizada segue pendente; copiar o pedido não executa IA. Não reaproveitar imagem pela posição ao importar outra planilha; usar correspondência exata de EAN ou descrição quando possível, e revalidar; caso contrário, deixar sem foto.
+- Nesta fase de mockup, não há nova campanha independente após liberação, importação XLSX ou produção comercial. A planilha é analisada no navegador; o nome, indicação de validade e valores são armazenados na versão do banco de teste ao salvar. A origem binária da planilha ainda não é arquivada. A biblioteca persiste no SQLite do protótipo funcional, ou no armazenamento local do navegador quando se abre apenas o HTML.
+- Testes locais cobrem as 15 ofertas da planilha ODS histórica, importação CSV, biblioteca, tabelas, versões e fluxos anteriores; a validação visual real em Chrome continua pendente.
+
 ## Controles de banco
 
 Catálogo e imagens autorizadas compartilhados; campanhas, preços, histórico e permissões por loja. SQLite central atrás de um servidor é opção para piloto; não compartilhar o arquivo SQLite na rede. Para duas unidades em redes distintas, avaliar servidor central autenticado, HTTPS, acesso restrito por loja e PostgreSQL. Localização, simultaneidade e provisionamento pendentes.
