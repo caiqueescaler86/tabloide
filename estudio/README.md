@@ -1,4 +1,4 @@
-# Estúdio Ikeda — v13 (Git)
+# Estúdio Ikeda — v14 (Git)
 
 O protótipo roda no Windows localmente com Python 3 e Git. Não requer bibliotecas Python adicionais nem administrador. A seleção visual é opcional e usa uma chave de projeto Free Tier do usuário.
 
@@ -15,7 +15,7 @@ Na primeira execução, o programa procura o arquivo privado `Ikeda_Estudio_Mock
 
 O programa lê apenas os dados do acervo original, não executa o JavaScript antigo nem extrai arquivos arbitrários. Extrai artes, fotos, fontes, prompts e a campanha de referência para `estudio/private/acervo.json`, ignorado pelo Git. O HTML é montado em memória a partir do código atual e do acervo local.
 
-O navegador abre em `http://127.0.0.1:8765/`. Deixe o terminal aberto. Use o mesmo navegador/perfil e endereço a cada atualização para preservar campanhas, catálogo e biblioteca de prompts. O v13 reutiliza o acervo e as campanhas salvas no v12 nesse endereço. Dados de v11 abertos como arquivo HTML não migram automaticamente.
+O navegador abre em `http://127.0.0.1:8765/`. Deixe o terminal aberto. Use o mesmo navegador/perfil e endereço a cada atualização para preservar campanhas, catálogo e biblioteca de prompts. O v14 reutiliza o acervo e as campanhas salvas no v12 nesse endereço. Dados de v11 abertos como arquivo HTML não migram automaticamente.
 
 ## Atualizar
 
@@ -30,15 +30,15 @@ git pull --ff-only
 
 1. Abra [Google AI Studio — API Keys](https://aistudio.google.com/apikey).
 2. Crie uma chave de um projeto Gemini Developer API Free Tier, sem faturamento habilitado. Não use projeto pago: a aplicação não consegue verificar o plano da chave automaticamente.
-3. No Estúdio, entre em Produtos → Configurar IA. Cole a chave, confirme Free Tier e salve. A chave é armazenada somente no arquivo local `estudio/private/vision.json` (não é enviada ao GitHub nem guardada no navegador).
-4. Importe uma planilha com produtos novos. Para foto candidata anterior ainda não aprovada, use Reavaliar com IA.
+3. No Estúdio, clique em Configurar IA no menu lateral, logo abaixo de Campanhas. Também disponível em Produtos. Cole a chave, confirme Free Tier e salve. A chave é armazenada somente no arquivo local `estudio/private/vision.json` (não é enviada ao GitHub nem guardada no navegador).
+4. Importe uma planilha com produtos novos. Para candidatas antigas ainda não conferidas, use Produtos → Reavaliar fotos com IA (não é necessário importar a planilha novamente).
 5. Confira a foto selecionada, nota e justificativa; somente a conferência humana autoriza o uso.
 
-O Gemini 3.1 Flash-Lite compara até três imagens distintas em uma chamada por produto pendente. A seleção prioriza identidade e depois qualidade visual; candidatos incompatíveis/incertos são rejeitados. Não usa geração de imagem ou ferramentas de pesquisa pagas. A chave não é consultada só por salvar. Limite local: 20 tentativas/24 horas, intervalo mínimo de seis segundos; pausa de 24h se a API retornar 429. Se não houver candidatos, não há chamada. Se a IA falhar, uma foto da fonte só entra como candidata sem análise e exige conferência. A foto atual não é substituída em uma reavaliação mal-sucedida.
+O Gemini 3.1 Flash-Lite compara até três imagens distintas em uma chamada por produto pendente. A seleção prioriza identidade e depois qualidade visual; candidatos incompatíveis/incertos são rejeitados. Não usa geração de imagem ou ferramentas de pesquisa pagas. A chave não é consultada só por salvar. Limite local: 20 tentativas/24 horas, intervalo mínimo de seis segundos; pausa de 24h se a API retornar 429. Se não houver candidatos, não há chamada. Se a IA falhar, uma foto da fonte só entra como candidata sem análise e exige conferência. A foto atual não é substituída em uma reavaliação mal-sucedida. Se a IA rejeitar todas as alternativas, a foto anterior permanece disponível para inspeção, mas fica fora da prévia e exige substituição ou nova avaliação.
 
 Somente descrição/EAN e imagens/títulos públicos de candidatos são enviados ao modelo; não enviamos planilha completa, valores de promoção, loja, operador nem acervo previamente aprovado. O Free Tier pode usar o conteúdo enviado para melhorar os serviços do provedor. Desativar IA remove a chave local sem zerar o controle de uso.
 
-A busca real na internet e a chamada ao Gemini ainda precisam ser testadas pelo operador com chave válida. Os testes automatizados usam respostas simuladas. Não há exportação comercial automática nem banco compartilhado de produção.
+A busca real na internet e a chamada ao Gemini ainda precisam ser testadas pelo operador com chave válida. Os testes automatizados usam respostas simuladas. Não há exportação comercial automática nem SQL/SQLite. Campanhas, catálogo, histórico e biblioteca ficam no localStorage do navegador; acervo, chave e contador são arquivos locais. O armazenamento do navegador não é banco compartilhado nem backup. Antes da produção, migrar dados e rastreabilidade a um banco persistente (SQLite para uso em uma máquina; serviço compartilhado para duas lojas em máquinas distintas).
 
 ## Para desenvolvimento
 
@@ -56,4 +56,6 @@ cd estudio
 python -m unittest -v test_search test_acervo test_vision
 ```
 
-Documentação: [busca v12](../docs/WEB_IMAGE_SEARCH_V12.md) · [seleção visual v13](../docs/IMAGE_VISION_V13.md).
+A centralização de cada linha de preços no render é verificada em 48 combinações sem dependências: `node test_price_layout.cjs`.
+
+Documentação: [refinamentos v14](../docs/MOCKUP_V14_REFINEMENT.md) · [busca v12](../docs/WEB_IMAGE_SEARCH_V12.md) · [seleção visual v13](../docs/IMAGE_VISION_V13.md).

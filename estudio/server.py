@@ -1,4 +1,4 @@
-"""Local mockup, free public catalog lookups. No AI or paid API."""
+"""Local mockup, free public catalog lookups and optional vision ranking."""
 import base64
 import hashlib
 import json
@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 ROOT = Path(__file__).resolve().parent
-UA = "IkedaEstudioPrototype/12 (local manual product review)"
+UA = "IkedaEstudioPrototype/14 (local manual product review)"
 STORES = [("Super Muffato", "www.supermuffato.com.br"), ("Coop", "www.coopsupermercado.com.br")]
 COMMONS = "commons.wikimedia.org"
 IMAGE_HOSTS = ("vtexassets.com", "vteximg.com.br", "wikimedia.org")
@@ -154,6 +154,26 @@ PRODUCE = {
  'repolho verde kg': ('green cabbage', ('cabbage',)),
  'pimentao amarelo kg': ('yellow bell pepper', ('yellow','pepper')),
 }
+# Exclude obvious non-photographic results before downloading or spending tokens.
+# Metadata is only a heuristic; it does not establish visual quality or identity.
+NON_PRODUCT_MEDIA = re.compile(
+    r"\b(?:stamps?|postage|philatel\w*|selos?|briefmark\w*|"
+    r"illustrations?|ilustrac\w*|drawings?|paintings?|cliparts?|"
+    r"logos?|icons?|diagrams?|posters?|collages?|banknotes?)\b"
+)
+def commons_metadata_ok(name, title, meta):
+    fields = [title] + [str(meta.get(key, {}).get('value', '')) for key in
+                        ('ObjectName', 'ImageDescription', 'Categories')]
+    text = norm(' '.join(re.sub(r'<[^>]*>', ' ', f[:4000]) for f in fields))
+    text = re.sub(r'[_/|.-]+', ' ', text)
+    if NON_PRODUCT_MEDIA.search(text):
+        return False
+    if ' '.join(norm(name).split()) == 'pimentao amarelo kg':
+        # The promotion is for yellow bell peppers, not a mixed-color assortment.
+        if re.search(r"\b(?:mixed|multicolou?red|assorted|tricolou?r|vermelho|verde|red|green|orange|purple)\b", text):
+            return False
+    return True
+
 def commons(name, ean):
     spec = PRODUCE.get(' '.join(norm(name).split()))
     if not spec or ean:
@@ -170,6 +190,7 @@ def commons(name, ean):
         if not all(w in norm(title) for w in words): continue
         info=(page.get('imageinfo') or [{}])[0]
         meta=info.get('extmetadata',{})
+        if not commons_metadata_ok(name,title,meta): continue
         license_name=str(meta.get('LicenseShortName',{}).get('value',''))
         # No automatic credit-bearing licenses until the poster supports attribution.
         if license_name.lower() not in ('cc0','cc0 1.0','public domain','pd'): continue

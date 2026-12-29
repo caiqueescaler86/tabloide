@@ -45,4 +45,16 @@ class SearchTests(unittest.TestCase):
         with patch.object(server,'fetch_json',return_value={'query':{'pages':pages}}):
             self.assertEqual(len(server.commons('Limão siciliano kg','')),1)
             self.assertEqual(server.commons('Café Brasileiro 500 g',''),[])
+    def test_commons_rejects_non_photos_and_wrong_color(self):
+        def page(title, description=''):
+            return {'title':title,'imageinfo':[{'mime':'image/jpeg',
+                'descriptionurl':'https://commons.wikimedia.org/wiki/File:Candidate.jpg',
+                'thumburl':'https://upload.wikimedia.org/candidate.jpg',
+                'extmetadata':{'LicenseShortName':{'value':'CC0'},'ImageDescription':{'value':description}}}]}
+        beet=[page('File:Beetroot postage stamp.jpg'),page('File:Beetroot.jpg','<p>Illustration on a stamp</p>'),page('File:Beetroot fresh.jpg')]
+        peppers=[page('File:Yellow bell pepper.jpg','red, green and yellow bell peppers'),page('File:Yellow bell pepper isolated.jpg')]
+        with patch.object(server,'fetch_json',return_value={'query':{'pages':beet}}):
+            self.assertEqual([p['title'] for p in server.commons('Beterraba kg','')],['File:Beetroot fresh.jpg'])
+        with patch.object(server,'fetch_json',return_value={'query':{'pages':peppers}}):
+            self.assertEqual([p['title'] for p in server.commons('Pimentão amarelo kg','')],['File:Yellow bell pepper isolated.jpg'])
 if __name__=='__main__': unittest.main()
