@@ -1,6 +1,6 @@
 # Arquitetura
 
-Princípios: modularidade simples, portas/adaptadores substituíveis, dados e preços determinísticos, falhas explícitas, mínimo de tokens e custo, funcionamento local. SQLite apenas quando necessário; no protótipo, JSON e arquivos bastam.
+Princípios: modularidade simples, portas/adaptadores substituíveis, dados e preços determinísticos, falhas explícitas, mínimo de tokens e custo, funcionamento local. SQLite passa a ser necessário para o protótipo de gestão e rastreabilidade; JSON/arquivos permanecem válidos para o compositor original. Ver [gestão de promoções e busca web](APPROVAL_AND_SEARCH.md).
 
 ```mermaid
 flowchart TD

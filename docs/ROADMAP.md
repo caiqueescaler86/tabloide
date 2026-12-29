@@ -6,7 +6,7 @@
 | M1 | Protótipo de composição com ODS real, grade 3×5, arte de referência isolada, revisão/auditoria | Implementado como prévia local; sem geração automática |
 | M2 | Motor temático: adapter substituível, briefing estruturado, referência e aprovação; testar pelo menos três temas | A fazer |
 | M3 | Catálogo, busca programática sem LLM, fallback de IA após falha informada, registro de direitos, padronização | A fazer; EAN a confirmar |
-| M4 | Interface simples de revisão, exportação PNG/PDF e derivação de formatos sociais | A fazer |
+| M4 | Interface simples, aprovação versionada, ocorrências e histórico em banco; exportação PNG/PDF e formatos sociais | Protótipo privado de aprovação e SQLite; exportação a fazer |
 | M5 | Piloto real com operador, validação de qualidade, custo e tempo | A fazer |
 
 ## Testes

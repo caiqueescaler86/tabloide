@@ -42,6 +42,7 @@ A opção SVG foi renderizada e examinada no piloto real; o HTML foi gerado e va
 ## Documentação
 
 - [Requisitos](docs/REQUIREMENTS.md)
+- [Gestão de promoções: aprovação, rastreabilidade e busca web](docs/APPROVAL_AND_SEARCH.md)
 - [Arquitetura e fluxo](docs/ARCHITECTURE.md)
 - [Direção artística e padrões de imagem](docs/DESIGN_GUIDELINES.md)
 - [Roadmap e testes](docs/ROADMAP.md)

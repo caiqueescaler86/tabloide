@@ -8,7 +8,7 @@
 | R02 | Grade fixa | Três linhas, cinco colunas; 15 produtos por tabloide. Não truncar nem inventar registros para completar. |
 | R03 | Arte temática IA | Criar uma arte sofisticada, sem aparência artificial genérica, com título trabalhado/3D quando apropriado. A identidade visual aprovada é referência. |
 | R04 | Arte separada do conteúdo | A IA atua no fundo/título/elementos decorativos; o compositor coloca texto comercial, preços, logotipo oficial e validade de forma determinística. |
-| R05 | Busca de imagens econômica | Consultar cache e catálogo local primeiro, depois fontes autorizadas de forma programática (zero tokens LLM). |
+| R05 | Busca de imagens econômica | Consultar cache e catálogo local primeiro, depois busca na web via interfaces e fontes autorizadas de forma programática (zero tokens LLM). |
 | R06 | Fallback | Se a busca por software falhar ou tiver baixa confiança, listar os itens e motivos; somente então usar IA autorizada. Controlar orçamento, tentativas e chamadas. |
 | R07 | Proveniência | Registrar origem, URL ou identificador de arquivo, GTIN/EAN quando existir, descrição/variante/peso, direitos de uso, status e evidência da validação. Imagem produzida por IA precisa ser identificada explicitamente; não passar por fotografia oficial. |
 | R08 | Consistência das fotos | Normalizar enquadramento, fundo, escala óptica, iluminação e margem; nunca alterar silenciosamente rótulo, peso, marca, variante ou características do produto. |
@@ -16,6 +16,14 @@
 | R10 | Exportação | PNG/PDF e formatos sociais, preservando conteúdo/qualidade; formato final a validar com o mercado. |
 | R11 | Interface simples | Importar, escolher tema/referência, acompanhar pendências, revisar e exportar. |
 | R12 | Reutilização | Cache e catálogo de produtos aprovados com histórico e deduplicação. |
+
+| R13 | Edição direta | Produtos, fotos e preços editados na mesma tela, sem janelas adicionais para campos usuais. |
+| R14 | Duas lojas | Catálogo compartilhado; campanhas, preços, histórico e permissões segregados por loja. |
+| R15 | Aprovação versionada | Banco registra autor, aprovador, instante, versão e status; bloqueia liberação sem aprovação da versão exata. |
+| R16 | Correções e auditoria | Registrar motivo, versão anterior, diferenças e providência; nova aprovação obrigatória; não apagar trilha. |
+| R17 | Divulgação e histórico | Registrar separadamente liberação e confirmação de divulgação; pesquisa por produto e loja distingue versões corrigidas. |
+
+Detalhes e decisões de 29/12/2026: [Gestão de promoções, aprovação e busca web](APPROVAL_AND_SEARCH.md).
 
 ## Pendente
 
