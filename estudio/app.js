@@ -438,40 +438,90 @@ const webKey=p=>canonicalName(p)+'|'+String(p.ean||'');
 const webEligible=(p,manual=false)=>webMissing(p)||(manual&&p.name.trim()&&p.image!==EMPTY_PHOTO&&!p.review&&!p.rights&&p.origin==='Foto candidata');
 const webNeedsVision=p=>!webMissing(p)&&webEligible(p,true)&&p.vision_status!=='selected';
 const VISION_KEYS=['vision_status','vision_score','vision_reason','vision_count','vision_model','vision_audit'];
-let visionState=null;
+let visionState=null,visionBusy=false,visionRefreshSeq=0;
 function visionLabel(){
- if(!visionState)return 'IA de visão não configurada';
- return (visionState.message||'IA de visão')+(visionState.configured?' · '+visionState.used+'/'+visionState.limit+' consultas/24h':'');
+ if(!webSearchHosted())return 'Abra pelo Iniciar.cmd para configurar a IA';
+ if(!visionState)return 'Consultando configuração da IA…';
+ return (visionState.message||'IA de visão')+(visionState.configured&&!visionState.storage_error?' · '+visionState.used+'/'+visionState.limit+' consultas/24h':'');
 }
 function showVisionState(){
  const status=$('#vision-state');if(status)status.textContent=visionLabel();
- const info=$('#vision-info');if(info)info.textContent=visionLabel();
- const btn=$('#vision-configure');if(btn)btn.disabled=!!webSearchTask||!webSearchHosted();
- const global=$('#vision-global');if(global){global.title=visionLabel();global.disabled=!!webSearchTask}
+ const info=$('#vision-info');if(info){
+  info.textContent=visionLabel();
+  info.className='badge '+(visionState?.status_error||visionState?.storage_error||visionState?.connection==='rejected'||visionState?.connection==='unavailable'?'bad':visionState?.key_saved&&visionState?.connection==='verified'&&visionState?.ready?'good':'warn');
+ }
+ const storage=$('#vision-storage');if(storage){
+  const when=visionState?.saved_at?new Date(visionState.saved_at*1000).toLocaleString('pt-BR'):'';
+  const tested=visionState?.checked_at?new Date(visionState.checked_at*1000).toLocaleString('pt-BR'):'';
+  storage.textContent=visionState?.status_error?'Não foi possível confirmar a gravação neste momento.':
+   visionState?.key_saved?'Chave registrada neste computador'+(when?' em '+when:'')+'.'+(tested?' Último teste: '+tested+'.':''):
+   visionState?.storage_error?'Revise a mensagem acima.':visionState?'Nenhuma chave registrada.':'Verificando arquivo local…';
+ }
+ const btn=$('#vision-configure');if(btn)btn.disabled=!!webSearchTask||!webSearchHosted()||visionBusy;
+ const global=$('#vision-global');if(global){global.title=visionLabel();global.disabled=!!webSearchTask||visionBusy}
  const recheck=$('#vision-recheck');if(recheck)recheck.disabled=!editable()||!visionState?.ready||!!webSearchTask||!webSearchHosted()||!doc.products.some(webNeedsVision);
+ const test=$('#vision-test');if(test)test.disabled=visionBusy||!!webSearchTask||!visionState?.key_saved||!!visionState?.status_error;
+ const disable=$('#vision-disable');if(disable)disable.disabled=visionBusy||!!webSearchTask||!visionState?.key_saved;
+ const save=$('#vision-save');if(save){save.disabled=visionBusy||!!webSearchTask;save.textContent=visionState?.key_saved?'Salvar nova chave':'Salvar chave'}
+ const input=$('#vision-key');if(input){input.disabled=visionBusy;input.placeholder=visionState?.key_saved?'Chave salva — cole outra apenas para trocar':'Cole a chave do Google AI Studio'}
+ const checkbox=$('#vision-free');if(checkbox)checkbox.disabled=visionBusy;
 }
 async function refreshVisionState(){
- if(!webSearchHosted())return;
- try{const res=await fetch('/api/vision-status',{cache:'no-store'});if(res.ok){const data=await res.json();if(typeof data.configured==='boolean')visionState=data;showVisionState()}}catch(e){}
+ if(!webSearchHosted()||visionBusy)return false;
+ const seq=++visionRefreshSeq;
+ try{
+  const res=await fetch('/api/vision-status',{cache:'no-store'});
+  if(!res.ok)throw Error('Estado da IA indisponível');
+  const data=await res.json();
+  if(typeof data.configured!=='boolean'||typeof data.key_saved!=='boolean')throw Error('Servidor antigo ou resposta inesperada');
+  if(seq!==visionRefreshSeq||visionBusy)return false;
+  visionState=data;
+  if($('#vision-dialog')?.open&&!$('#vision-key').value)$('#vision-free').checked=!!data.key_saved;
+  showVisionState();return true;
+ }catch(e){
+  if(seq===visionRefreshSeq&&!visionBusy){
+   visionState={status_error:true,ready:false,message:'Não foi possível verificar a chave. Confirme que o servidor está atualizado e aberto.'};showVisionState();
+  }
+  return false;
+ }
 }
 function openVisionConfig(){
  if(!webSearchHosted()){toast('Abra pelo Iniciar.cmd para configurar.');return}
  if(webSearchTask){toast('Aguarde a busca atual.');return}
- $('#vision-key').value='';$('#vision-free').checked=false;$('#vision-message').textContent='';
+ $('#vision-key').value='';$('#vision-free').checked=!!visionState?.key_saved;$('#vision-message').textContent='';
  showVisionState();$('#vision-dialog').showModal();void refreshVisionState();
 }
-function closeVisionConfig(){$('#vision-key').value='';$('#vision-dialog').close()}
-async function saveVisionConfig(disable=false){
- const key=$('#vision-key').value.trim(),confirmed=$('#vision-free').checked, msg=$('#vision-message');
- if(!disable&&(!key||!confirmed)){msg.textContent='Cole a chave e confirme que o projeto não tem faturamento.';return}
- $('#vision-save').disabled=true;$('#vision-disable').disabled=true;msg.textContent='Salvando…';
+function closeVisionConfig(){if(visionBusy)return;$('#vision-key').value='';$('#vision-dialog').close()}
+async function visionAction(path,body,loading){
+ if(visionBusy)return false;
+ const msg=$('#vision-message');visionBusy=true;++visionRefreshSeq;msg.textContent=loading;showVisionState();
  try{
-  const res=await fetch('/api/vision-config',{method:'POST',headers:{'Content-Type':'application/json','X-Ikeda-Search':'v12'},
-    body:JSON.stringify(disable?{disable:true}:{key,free_confirmed:confirmed})});
-  const data=await res.json();if(!res.ok)throw Error(data.error||'Não foi possível configurar a IA.');
-  visionState=data;showVisionState();closeVisionConfig();toast(disable?'Seleção por IA desativada.':'IA de visão configurada. Importe uma planilha ou busque fotos pendentes.');
- }catch(e){msg.textContent=e.message||'Não foi possível configurar a IA.'}
- finally{$('#vision-key').value='';$('#vision-save').disabled=false;$('#vision-disable').disabled=false}
+  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Ikeda-Search':'v12'},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||'Não foi possível concluir a operação.');
+  if(typeof data.key_saved!=='boolean')throw Error('Servidor antigo. Feche o terminal e execute Atualizar.cmd.');
+  visionState=data;return true;
+ }catch(e){msg.textContent=e.message||'Não foi possível conectar ao servidor local.';return false}
+ finally{visionBusy=false;showVisionState()}
+}
+async function saveVisionConfig(disable=false){
+ const key=$('#vision-key').value.trim(),confirmed=$('#vision-free').checked,msg=$('#vision-message');
+ if(!disable&&(!key||!confirmed)){msg.textContent='Cole a chave e marque a confirmação de projeto gratuito.';return}
+ if(!await visionAction('/api/vision-config',disable?{disable:true}:{key,free_confirmed:confirmed},disable?'Removendo a chave…':'Gravando e verificando o arquivo local…'))return;
+ if(disable){
+  if(visionState.key_saved){msg.textContent='Não foi possível confirmar a remoção da chave.';return}
+  $('#vision-key').value='';$('#vision-free').checked=false;msg.textContent='Chave removida deste computador.';
+ }else{
+  if(!visionState.key_saved){msg.textContent='Não foi possível confirmar a gravação. Confira a mensagem acima.';return}
+  $('#vision-key').value='';$('#vision-free').checked=true;
+  msg.textContent='Chave gravada com sucesso. Clique em Testar conexão para verificar o acesso ao Google.';
+ }
+ // Keep this dialog open, so saving has unmistakable feedback.
+}
+async function testVisionConnection(){
+ if(!visionState?.key_saved||$('#vision-key').value){$('#vision-message').textContent='Salve a nova chave antes de testar.';return}
+ if(!await visionAction('/api/vision-test',{},'Consultando o modelo no Google, sem gerar conteúdo…'))return;
+ $('#vision-message').textContent=visionState.connection==='verified'?'Conexão verificada. Nenhuma consulta de análise de fotos foi consumida. O teste não confirma a franquia de geração.':(visionState.connection_message||'Não foi possível verificar o acesso.')+' A chave permanece salva.';
 }
 function applyVisionMeta(p,result){
  for(const k of VISION_KEYS)delete p[k];
@@ -974,7 +1024,7 @@ $('#photo-zoom').onclick=$('#zoom-image').onclick=togglePhotoZoom;
 $('#photo-close').onclick=$('#photo-done').onclick=()=>$('#photo-dialog').close();
 $('#photo-replace').onclick=()=>{let p=photoContext?.p;$('#photo-dialog').close();if(p)openReplacePhoto(p)};
 $('#photo-use').onclick=()=>{if(!editable()||!photoContext||!acceptReassociatedPhoto(photoContext.p)){$('#photo-warning').textContent='Confira a descrição e o EAN antes de reutilizar a foto.';return}$('#photo-dialog').close();rows();refreshCounts();change();toast('Foto associada à descrição atual. Marque Conferido após revisar os dados.')};
-$('#vision-close').onclick=$('#vision-cancel').onclick=closeVisionConfig;$('#vision-save').onclick=()=>saveVisionConfig();$('#vision-disable').onclick=()=>saveVisionConfig(true);$('#vision-dialog').addEventListener('close',()=>{$('#vision-key').value=''});
+$('#vision-close').onclick=$('#vision-cancel').onclick=closeVisionConfig;$('#vision-save').onclick=()=>saveVisionConfig();$('#vision-disable').onclick=()=>saveVisionConfig(true);$('#vision-test').onclick=testVisionConnection;$('#vision-key').oninput=()=>{if($('#vision-key').value)$('#vision-free').checked=false};$('#vision-dialog').addEventListener('cancel',e=>{if(visionBusy)e.preventDefault()});$('#vision-dialog').addEventListener('close',()=>{$('#vision-key').value=''});
 $('#sheet-close').onclick=$('#sheet-cancel').onclick=()=>$('#sheet-dialog').close();$('#sheet-import').onclick=importSheet;
 $('#login').addEventListener('cancel',e=>{if(!c())e.preventDefault()});
 $('#reason-cancel').onclick=()=>$('#reason-dialog').close();$('#reason-ok').onclick=async()=>{let reason=$('#reason').value.trim();if(!reason){toast('Informe o motivo.');return}if(await act(reasonAction.action,{reason,incident:reasonAction.id}))$('#reason-dialog').close()};

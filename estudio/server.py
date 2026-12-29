@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 ROOT = Path(__file__).resolve().parent
-UA = "IkedaEstudioPrototype/14 (local manual product review)"
+UA = "IkedaEstudioPrototype/15 (local manual product review)"
 STORES = [("Super Muffato", "www.supermuffato.com.br"), ("Coop", "www.coopsupermercado.com.br")]
 COMMONS = "commons.wikimedia.org"
 IMAGE_HOSTS = ("vtexassets.com", "vteximg.com.br", "wikimedia.org")
@@ -306,19 +306,21 @@ class Handler(BaseHTTPRequestHandler):
         if (not self.permitted() or self.headers.get('Origin') != ORIGIN
                 or self.headers.get('X-Ikeda-Search') != 'v12'):
             return self.reply(403,{'error':'Acesso somente pelo Estúdio local'})
-        if self.path not in ('/api/search-photo','/api/vision-config'): return self.reply(404,{'error':'Não encontrado'})
+        if self.path not in ('/api/search-photo','/api/vision-config','/api/vision-test'): return self.reply(404,{'error':'Não encontrado'})
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=4096 or self.headers.get_content_type()!='application/json': raise ValueError()
             data=json.loads(self.rfile.read(size))
             if not isinstance(data,dict): raise ValueError()
-            if self.path=='/api/vision-config':
+            if self.path in ('/api/vision-config','/api/vision-test'):
                 if not LOCK.acquire(blocking=False):
                     return self.reply(429,{'error':'Aguarde a busca atual antes de configurar a IA.'})
                 try:
+                    if self.path=='/api/vision-test':
+                        return self.reply(200,vision.test_connection())
                     return self.reply(200,vision.configure(data.get('key',''),data.get('free_confirmed'),data.get('disable') is True))
                 except (vision.VisionError,OSError) as e:
-                    return self.reply(400,{'error':str(e) if isinstance(e,vision.VisionError) else 'Não foi possível salvar a chave local'})
+                    return self.reply(400,{'error':str(e) if isinstance(e,vision.VisionError) else 'Não foi possível gravar a configuração local'})
                 finally: LOCK.release()
             name=data.get('name','')
             ean=data.get('ean','')

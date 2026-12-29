@@ -3,6 +3,8 @@ import json
 import tempfile
 import unittest
 import urllib.error
+import urllib.request
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
@@ -42,6 +44,91 @@ class VisionTests(unittest.TestCase):
         self.enable()
         self.assertNotIn(KEY,json.dumps(vision.status()))
         self.assertFalse(vision.configure("",False,True)["configured"])
+    def test_key_saved_and_read_back_without_api_call(self):
+        # An opaque authorization key may be longer than legacy standard keys.
+        long_key="TEST_AUTH_KEY_"+("x"*260)
+        with patch.object(vision,"model_access") as model,patch.object(vision,"request_model") as generate:
+            state=vision.configure(long_key,True)
+            self.assertTrue(state["key_saved"])
+            self.assertEqual(state["connection"],"unchecked")
+            self.assertGreater(state["saved_at"],0)
+            self.assertTrue(vision.CONFIG.exists())
+            self.assertEqual(vision.status(),state)
+            self.assertNotIn(long_key,json.dumps(state))
+            model.assert_not_called();generate.assert_not_called()
+        with self.assertRaises(vision.VisionError):
+            vision.configure(KEY+"\r\nInjected: header",True)
+        self.assertEqual(vision.config()["key"],long_key)
+        self.assertTrue(vision.status()["ready"])
+    def test_saved_key_independent_of_bad_usage_file(self):
+        self.enable()
+        vision.USAGE.write_text('{"calls":"invalid"}',encoding="utf-8")
+        state=vision.status()
+        self.assertTrue(state["key_saved"])
+        self.assertTrue(state["storage_error"])
+        self.assertFalse(state["ready"])
+    def test_connection_metadata_only_and_persisted(self):
+        self.enable()
+        with patch("urllib.request.build_opener") as build,patch.object(vision,"request_model") as generate:
+            reply=build.return_value.open.return_value.__enter__.return_value
+            reply.url=vision.MODEL_ENDPOINT
+            reply.read.return_value=json.dumps({"name":"models/"+vision.MODEL,"supportedGenerationMethods":["generateContent"]}).encode()
+            state=vision.test_connection()
+            self.assertEqual(state["connection"],"verified")
+            self.assertEqual(state["used"],0)
+            req=build.return_value.open.call_args.args[0]
+            self.assertEqual(req.get_method(),"GET")
+            self.assertEqual(req.full_url,vision.MODEL_ENDPOINT)
+            self.assertEqual(req.get_header("X-goog-api-key"),KEY)
+            self.assertNotIn(KEY,req.full_url)
+            self.assertIsNone(req.data)
+            generate.assert_not_called()
+        self.assertEqual(vision.status(),state)
+        self.assertNotIn(KEY,json.dumps(state))
+        self.assertEqual(vision.configure(KEY+"NEW",True)["connection"],"unchecked")
+    def test_rejected_key_distinct_from_missing_key_and_retry(self):
+        self.enable()
+        with patch("urllib.request.build_opener") as build:
+            build.return_value.open.side_effect=urllib.error.HTTPError(vision.MODEL_ENDPOINT,401,"Unauthorized",None,None)
+            state=vision.test_connection()
+        self.assertTrue(state["key_saved"])
+        self.assertEqual(state["connection"],"rejected")
+        self.assertFalse(state["ready"])
+        self.assertEqual(state["used"],0)
+        with patch.object(vision,"request_model") as generate:
+            with self.assertRaises(vision.VisionError): vision.assess("Produto 500g","",[photo(1)])
+            generate.assert_not_called()
+        with patch.object(vision,"model_access",return_value=("verified","Acesso ao modelo verificado")):
+            self.assertTrue(vision.test_connection()["ready"])
+        self.assertFalse(vision.configure("",False,True)["key_saved"])
+    def test_http_save_then_reopen_then_test(self):
+        httpd=server.ThreadingHTTPServer(("127.0.0.1",0),server.Handler)
+        port=httpd.server_address[1]
+        origin=f"http://127.0.0.1:{port}"
+        thread=threading.Thread(target=httpd.serve_forever,daemon=True)
+        thread.start()
+        def call(path,body=None):
+            headers={"Origin":origin,"X-Ikeda-Search":"v12","Content-Type":"application/json"}
+            req=urllib.request.Request(origin+path,headers=headers,data=None if body is None else json.dumps(body).encode())
+            with urllib.request.urlopen(req,timeout=5) as resp:
+                result=json.loads(resp.read())
+            self.assertNotIn(KEY,json.dumps(result))
+            return result
+        try:
+            with patch.object(server,"PORT",port),patch.object(server,"ORIGIN",origin),patch.object(vision,"model_access",return_value=("verified","Acesso ao modelo verificado")) as model:
+                self.assertFalse(call("/api/vision-status")["key_saved"])
+                saved=call("/api/vision-config",{"key":KEY,"free_confirmed":True})
+                self.assertTrue(saved["key_saved"])
+                self.assertEqual(call("/api/vision-status"),saved)
+                model.assert_not_called()
+                tested=call("/api/vision-test",{})
+                self.assertEqual(tested["connection"],"verified")
+                self.assertEqual(tested["used"],0)
+                self.assertEqual(call("/api/vision-status"),tested)
+                model.assert_called_once_with(KEY)
+                self.assertFalse(call("/api/vision-config",{"disable":True})["key_saved"])
+        finally:
+            httpd.shutdown();httpd.server_close();thread.join(timeout=2)
     def test_best_compatible_not_prettiest_wrong(self):
         self.enable()
         with patch.object(vision,"request_model",return_value=response([row(1,99,"mismatch"),row(2,78),row(3,94)])) as send:

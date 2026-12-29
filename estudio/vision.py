@@ -11,7 +11,8 @@ import urllib.request
 from pathlib import Path
 
 MODEL = "gemini-3.1-flash-lite"
-ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent"
+MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL
+ENDPOINT = MODEL_ENDPOINT + ":generateContent"
 PRIVATE = Path(__file__).resolve().parent / "private"
 CONFIG = PRIVATE / "vision.json"
 USAGE = PRIVATE / "vision_usage.json"
@@ -22,7 +23,9 @@ MAX_IMAGES = 3
 MIN_QUALITY = 70
 MAX_DATA_URI = 4_100_000
 GUARD = threading.RLock()
-KEY_RE = re.compile(r"[A-Za-z0-9_-]{20,200}")
+# Keys are opaque; support both standard and authorization keys without assuming their shape.
+# Header-safe printable ASCII only; no whitespace/control characters.
+KEY_RE = re.compile(r"[!-~]{20,1024}")
 IMAGE_RE = re.compile(r"data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)")
 
 class VisionError(Exception):
@@ -61,8 +64,15 @@ def write_json(path,data):
 def config():
     data=read_json(CONFIG,{})
     key=data.get("key","")
-    return {"key":key if isinstance(key,str) and KEY_RE.fullmatch(key) and data.get("free_confirmed") is True else "",
-            "configured":bool(key) and isinstance(key,str) and bool(KEY_RE.fullmatch(key)) and data.get("free_confirmed") is True}
+    valid=isinstance(key,str) and bool(KEY_RE.fullmatch(key)) and data.get("free_confirmed") is True
+    connection=data.get("connection","unchecked") if valid and data.get("connection_model")==MODEL else "unchecked"
+    if connection not in ("unchecked","verified","rejected","unavailable"):
+        connection="unchecked"
+    return {"key":key if valid else "", "configured":valid,
+            "saved_at":data.get("saved_at",0) if type(data.get("saved_at")) in (int,float) else 0,
+            "connection":connection,
+            "checked_at":data.get("checked_at",0) if connection!="unchecked" and type(data.get("checked_at")) in (int,float) else 0,
+            "connection_message":str(data.get("connection_message",""))[:180] if connection!="unchecked" else ""}
 
 def usage(now=None):
     now=time.time() if now is None else now
@@ -80,40 +90,105 @@ def usage(now=None):
 
 def status():
     with GUARD:
+        base={"configured":False,"key_saved":False,"ready":False,"used":0,"limit":MAX_CALLS,
+              "model":MODEL,"connection":"unchecked","saved_at":0,"checked_at":0,
+              "connection_message":"","storage_error":False}
         try:
             cfg=config()
-            u=usage()
-            ready=cfg["configured"] and len(u["calls"])<MAX_CALLS and u["pause_until"]<=time.time()
-            if not cfg["configured"]: msg="IA não configurada"
-            elif len(u["calls"])>=MAX_CALLS: msg="Limite local de 20 consultas/24h atingido"
-            elif u["pause_until"]>time.time(): msg=u["pause_reason"] or "IA em pausa"
-            else: msg="IA de visão pronta"
-            return {"configured":cfg["configured"],"ready":ready,"used":len(u["calls"]),"limit":MAX_CALLS,
-                    "model":MODEL,"message":msg}
+            base.update({k:cfg[k] for k in ("configured","saved_at","connection","checked_at","connection_message")})
+            base["key_saved"]=cfg["configured"]
+            if CONFIG.exists() and not cfg["configured"]:
+                base.update(storage_error=True,message="Arquivo da chave inválido ou incompleto; salve novamente.")
+                return base
         except (VisionError,OSError):
-            return {"configured":False,"ready":False,"used":0,"limit":MAX_CALLS,"model":MODEL,
-                    "message":"Configuração/controle de uso indisponível"}
+            base.update(storage_error=True,message="Não foi possível ler a configuração local.")
+            return base
+        try:
+            u=usage()
+            base["used"]=len(u["calls"])
+        except (VisionError,OSError):
+            base.update(storage_error=True,message="Chave salva, mas o controle de uso está indisponível." if cfg["configured"] else "Controle de uso indisponível.")
+            return base
+        if not cfg["configured"]:
+            msg="IA não configurada"
+        elif len(u["calls"])>=MAX_CALLS:
+            msg="Chave salva · limite local de consultas atingido"
+        elif u["pause_until"]>time.time():
+            msg="Chave salva · "+(u["pause_reason"] or "IA em pausa")
+        elif cfg["connection"] in ("rejected","unavailable"):
+            msg="Chave salva · "+(cfg["connection_message"] or "teste de conexão não aprovado")
+        else:
+            msg="Chave salva · acesso ao modelo verificado" if cfg["connection"]=="verified" else "Chave salva · conexão ainda não testada"
+            base["ready"]=True
+        return {**base,"message":msg}
 
 def configure(key,free_confirmed,disable=False):
     with GUARD:
         if disable is True:
             CONFIG.unlink(missing_ok=True)
+            if CONFIG.exists(): raise VisionError("Não foi possível remover a chave local.")
             return status()
         if free_confirmed is not True or not isinstance(key,str) or not KEY_RE.fullmatch(key):
-            raise VisionError("Informe uma chave válida de projeto Free Tier sem faturamento.")
+            raise VisionError("Informe a chave completa, sem espaços, e confirme o Free Tier.")
         # Budget is device-local and independent of the key; changing a key does not reset it.
-        prev=config()
+        try:
+            prev=config()
+        except VisionError:
+            # Explicitly replacing an unreadable config is allowed; never reset the budget.
+            prev={"key":""}
         u=usage()
         if key!=prev["key"] and u["pause_reason"]=="Chave recusada pela IA":
             u["pause_until"]=0;u["pause_reason"]=""
             write_json(USAGE,u)
-        write_json(CONFIG,{"key":key,"free_confirmed":True})
+        write_json(CONFIG,{"key":key,"free_confirmed":True,"saved_at":time.time(),
+                           "connection":"unchecked","connection_model":MODEL})
+        # Verify persistence from disk before reporting success.
+        if config()["key"]!=key:
+            raise VisionError("A chave não pôde ser confirmada no arquivo local.")
+        return status()
+
+def model_access(key):
+    """Read model metadata; never generate content, transmit photos or reserve tokens."""
+    request=urllib.request.Request(MODEL_ENDPOINT,headers={"x-goog-api-key":key},method="GET")
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(request,timeout=12) as response:
+            if response.url!=MODEL_ENDPOINT:
+                return "unavailable","Redirecionamento bloqueado"
+            raw=response.read(131_073)
+            if len(raw)>131_072:
+                return "unavailable","Resposta inesperada do Google"
+            data=json.loads(raw)
+            if data.get("name")!="models/"+MODEL or "generateContent" not in data.get("supportedGenerationMethods",[]):
+                return "unavailable","Modelo não disponível para geração"
+            return "verified","Acesso ao modelo verificado"
+    except urllib.error.HTTPError as e:
+        if e.code in (400,401,403):
+            return "rejected","Chave recusada ou acesso não autorizado pelo Google"
+        if e.code==404:
+            return "unavailable","Modelo não encontrado para esta chave"
+        if e.code==429:
+            return "unavailable","Limite do Google atingido; tente mais tarde"
+        return "unavailable","Google indisponível (HTTP "+str(e.code)+")"
+    except (VisionError,urllib.error.URLError,TimeoutError,OSError,ValueError,TypeError,AttributeError):
+        return "unavailable","Não foi possível conectar ao Google"
+
+def test_connection():
+    with GUARD:
+        cfg=config()
+        if not cfg["configured"]:
+            raise VisionError("Salve a chave antes de testar a conexão.")
+        result,message=model_access(cfg["key"])
+        # Only metadata: do not modify/reset the generation quota or existing pause.
+        data=read_json(CONFIG,{})
+        data.update(connection=result,connection_model=MODEL,connection_message=message,checked_at=time.time())
+        write_json(CONFIG,data)
         return status()
 
 def reserve():
     with GUARD:
         cfg=config()
         if not cfg["configured"]: raise VisionError("IA não configurada")
+        if cfg["connection"] in ("rejected","unavailable"): raise VisionError("Conexão pendente de verificação.")
         now=time.time()
         u=usage(now)
         if len(u["calls"])>=MAX_CALLS: raise VisionError("Limite local atingido")
