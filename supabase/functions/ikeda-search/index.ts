@@ -77,10 +77,10 @@ function policy(raw:any):Policy{
 async function db(path:string,opts:RequestInit={},token=SERVICE,key=SERVICE){return fetch(URL_BASE+path,{...opts,headers:{apikey:key,Authorization:"Bearer "+token,"Content-Type":"application/json",...opts.headers},signal:AbortSignal.timeout(8000)})}
 async function reserve(kind:string,limit:number,interval:number){const r=await db("/rest/v1/rpc/ikeda_reserve",{method:"POST",body:JSON.stringify({p_kind:kind,p_limit:limit,p_interval:interval})});return r.ok&&await r.json()===true}
 async function usage(kind:string){const r=await db("/rest/v1/ikeda_usage?kind=eq."+kind+"&used_at=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+"&select=used_at");if(!r.ok)throw Error("Quota unavailable");return (await r.json()).length}
-const key=()=>env("GEMINI_API_KEY")&&env("GEMINI_FREE_CONFIRMED")==="true"?env("GEMINI_API_KEY"):"";
+const key=()=>env("GEMINI_FREE_CONFIRMED").trim().toLowerCase()==="true"?env("GEMINI_API_KEY").trim():"";
 async function status(){
  const configured=!!key();let used=0,paused=false;try{used=await usage("vision");paused=(await usage("vision_pause"))>0}catch{return {configured,key_saved:configured,ready:false,used:0,limit:20,model:MODEL,storage_error:true,message:"Controle de uso indisponível; IA desativada"}}
- return {configured,key_saved:configured,ready:configured&&used<20&&!paused,used,limit:20,model:MODEL,connection:"unchecked",message:!configured?"IA não configurada no Supabase":paused?"IA pausada após falha ou limite":used>=20?"Limite diário do Estúdio atingido":"IA configurada no servidor"}
+ return {configured,key_saved:configured,ready:configured&&used<20&&!paused,used,limit:20,model:MODEL,connection:"unchecked",message:!configured?(env("GEMINI_API_KEY").trim()?"Confirme o Free Tier: GEMINI_FREE_CONFIRMED=true":"IA não configurada: GEMINI_API_KEY ausente"):paused?"IA pausada após falha ou limite":used>=20?"Limite diário do Estúdio atingido":"IA configurada no servidor"}
 }
 async function evaluate(name:string,ean:string,photos:Photo[],p:Policy){
  if(!(await reserve("vision",20,6)))throw Error("Quota");
