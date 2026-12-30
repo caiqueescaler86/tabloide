@@ -37,3 +37,11 @@ A v17 mantém o aplicativo local v16 (Windows, Python, localhost) e adiciona a v
 ## Limitações do piloto
 
 Ainda não há geração de cabeçalhos por modelo de imagens real (simulação preservada), nem importação de uma planilha histórica sem primeiro instalar/importar o acervo. Nenhum EAN novo foi inventado. O endereço das lojas e os módulos existentes vêm do acervo. A autenticação e a política de acesso devem ser verificadas contra o projeto real, e a versão web deve ser testada com dois operadores antes de substituir o fluxo local.
+
+## Evolução da arquitetura de IA — decisão de produto
+
+Gemini é o provedor inicial de visão para o piloto gratuito, não uma dependência exclusiva. Manter a interface e o padrão visual Ikeda independentes de fornecedor/modelo. Próximos adaptadores previstos: API OpenAI (modelos com visão) e API Anthropic (Claude com visão), após validação de acesso e autorização de custos. Não foram integrados nesta versão.
+
+Separar capacidades: (1) pesquisa programática de fotos reais e cache/acervo; (2) curadoria visual por um provedor com visão; (3) geração da arte temática por um provedor de imagens compatível. Nem todo provedor suporta todas as capacidades. Usar seleção explícita de provedor e modelo por capacidade; não exigir que um mesmo modelo execute todas as tarefas. A biblioteca de prompts e critérios de identidade/qualidade deve permanecer comum, com adaptação técnica por provedor e retorno normalizado (identidade, nota, motivo, fonte, rejeição). Registrar provedor, modelo, versão do prompt, resultado, consumo e momento de execução na auditoria. Chaves exclusivamente em secrets do servidor, nunca no navegador ou no GitHub.
+
+Gemini permanece padrão durante o teste gratuito. Não ativar outro provedor, consumo pago ou fallback automático para APIs pagas sem autorização explícita e orçamento definido. O limite de consultas do Estúdio é adicional ao limite real de cada fornecedor. Validar o mesmo conjunto de fotos de referência com cada modelo antes de escolher um padrão de produção. Mantém-se confirmação humana e prioridade de fotos originais.
