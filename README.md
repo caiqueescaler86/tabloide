@@ -2,7 +2,11 @@
 
 MVP local e simples para criar encartes comerciais usando direção artística por IA e composição determinística. Não é SaaS.
 
-## Versão atual — Estúdio v16 (Windows)
+## Versão v17 — piloto web com GitHub Pages + Supabase
+
+A v17 adiciona banco compartilhado, autenticação, acervo privado e trilha de auditoria, mantendo o Estúdio local como origem de migração e alternativa. A interface web não publica dados de campanha no GitHub. Veja [CLOUD_V17.md](CLOUD_V17.md) para instalação, importação e limitações do piloto.
+
+## Versão local — Estúdio (Windows)
 
 O código atualizado agora está em `estudio/`. O protótipo local importa ODS/CSV, reaproveita fotos, tenta busca web gratuita, compara candidatas opcionalmente com IA de visão e gera prévias de arte e simula o histórico de promoções.
 

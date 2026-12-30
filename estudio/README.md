@@ -74,3 +74,7 @@ Também foi validada a interface de configuração sem rede com `node test_visio
 Teste da padronização local: `node test_photo_pipeline.cjs`.
 
 Documentação: [curadoria visual v16](../docs/PHOTO_CURATION_V16.md) · [configuração e teste v15](../docs/VISION_CONFIG_V15.md) · [refinamentos v14](../docs/MOCKUP_V14_REFINEMENT.md) · [busca v12](../docs/WEB_IMAGE_SEARCH_V12.md) · [seleção visual v13](../docs/IMAGE_VISION_V13.md).
+
+## v17 — Exportação da versão local para o Estúdio compartilhado
+
+A versão local permanece disponível e não migra os dados automaticamente. No mesmo navegador e perfil de uso, salve a campanha e clique em **Exportar para nuvem (v17)** na barra lateral. Guarde o JSON de migração em local privado (não enviar ao GitHub). Consulte [CLOUD_V17.md](../CLOUD_V17.md) para implantação e importação autenticada.
