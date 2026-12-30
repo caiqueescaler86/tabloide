@@ -2,7 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{stripTypeScriptTypes}=require('node:module');
 const path=require('node:path').join(__dirname,'../supabase/functions/ikeda-search/index.ts');
 let handler,member=true,used=0,calls=0;
-const Deno={env:{get:k=>({SUPABASE_URL:'https://mock.invalid',SUPABASE_SERVICE_ROLE_KEY:'service',SUPABASE_ANON_KEY:'anon'}[k]||'')},serve:fn=>handler=fn};
+const testSecrets={GEMINI_API_KEY:'',GEMINI_FREE_CONFIRMED:''};
+const Deno={env:{get:k=>({SUPABASE_URL:'https://mock.invalid',SUPABASE_SERVICE_ROLE_KEY:'service',SUPABASE_ANON_KEY:'anon',...testSecrets}[k]||'')},serve:fn=>handler=fn};
 const ctx=vm.createContext({Deno,URL,URLSearchParams,Request,Response,AbortSignal,TextDecoder,Uint8Array,Set,Map,Date,JSON,btoa,console,fetch:async url=>{calls++;if(url.endsWith('/auth/v1/user'))return new Response('{}');if(url.includes('/ikeda_members'))return new Response(member?'[{"role":"admin"}]':'[]');if(url.includes('/ikeda_usage'))return new Response(JSON.stringify(Array(used).fill({})));throw Error('Unexpected '+url)}});
 new vm.Script(stripTypeScriptTypes(fs.readFileSync(path,'utf8'))).runInContext(ctx);
 const evalJS=s=>vm.runInContext(s,ctx);
@@ -20,5 +21,8 @@ const evalJS=s=>vm.runInContext(s,ctx);
  assert.equal((await handler(req('fake','https://evil.invalid'))).status,403);assert.equal(calls,0);
  member=false;assert.equal((await handler(req('fake'))).status,403);
  member=true;const r=await handler(req('fake'));assert.equal(r.status,200);assert.equal((await r.json()).ready,false);
+ testSecrets.GEMINI_API_KEY='fake-test-key';
+ for(const value of ['TRUE','true','  True  ']){testSecrets.GEMINI_FREE_CONFIRMED=value;const response=await handler(req('fake'));const info=await response.json();assert.equal(info.ready,true);assert.equal(info.key_saved,true);assert(!JSON.stringify(info).includes('fake-test-key'))}
+ for(const value of ['false','','1','yes']){testSecrets.GEMINI_FREE_CONFIRMED=value;const response=await handler(req('fake'));const info=await response.json();assert.equal(info.ready,false);assert.equal(info.key_saved,false)}
  console.log('PASS: Edge syntax; exact SKU/color/weight; URL allowlist; unauthenticated and non-member rejection; free-only status.');
 })().catch(e=>{console.error(e);process.exit(1)})
